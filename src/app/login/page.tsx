@@ -5,18 +5,15 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { ArrowLeft, Loader2, Eye, EyeOff } from "lucide-react"
 import { signInWithEmail } from "@/lib/supabase/auth"
+import { safeRedirectPath } from "@/lib/safeRedirect"
 
 export default function LoginPage() {
   const searchParams = useSearchParams()
   const authErrorParam = searchParams.get("auth_error")
 
   // หน้าที่ต้องกลับไปหลังล็อกอิน (เช่น /admin ส่ง ?redirect=/admin มา)
-  // รับเฉพาะ path ภายในเว็บ กัน open redirect ไปเว็บนอก
-  const redirectParam = searchParams.get("redirect")
-  const redirectTo =
-    redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")
-      ? redirectParam
-      : "/"
+  // รับเฉพาะ path ภายในเว็บ กัน open redirect ไปเว็บนอก (รวมรูปแบบ "/\evil.com") — ดู safeRedirectPath
+  const redirectTo = safeRedirectPath(searchParams.get("redirect"))
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")

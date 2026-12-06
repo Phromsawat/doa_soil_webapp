@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { safeRedirectPath } from "@/lib/safeRedirect"
 
 /**
  * OAuth callback handler.
@@ -9,12 +10,8 @@ import { createClient } from "@/lib/supabase/server"
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get("code")
-  // รับเฉพาะ path ภายในเว็บ (ขึ้นต้น "/" เดี่ยว) กัน open redirect ไปเว็บนอก
-  const redirectParam = searchParams.get("redirect")
-  const redirectTo =
-    redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")
-      ? redirectParam
-      : "/"
+  // รับเฉพาะ path ภายในเว็บ กัน open redirect ไปเว็บนอก — กติกาเดียวกับหน้าเข้าสู่ระบบ
+  const redirectTo = safeRedirectPath(searchParams.get("redirect"))
 
   if (code) {
     const supabase = await createClient()

@@ -46,6 +46,19 @@ async function requireUser() {
   return { supabase, userId: user.id }
 }
 
+/**
+ * เลือกเฉพาะช่องที่อนุญาตให้แก้ — server action ถูกเรียกตรง ๆ ได้ด้วยข้อมูลอะไรก็ได้
+ * ถ้าส่งทั้งก้อนไปอัปเดต ผู้ใช้จะแก้ช่องที่ไม่ควรแก้ได้ (เช่นย้ายรายการไปรอบอื่น)
+ */
+function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Partial<Pick<T, K>> {
+  const out: Partial<Pick<T, K>> = {}
+  for (const k of keys) if (obj[k] !== undefined) out[k] = obj[k]
+  return out
+}
+
+const SEASON_FIELDS = ["name", "crop_id", "started_on", "ended_on", "yield_kg", "note"] as const
+const ENTRY_FIELDS = ["kind", "category", "title", "amount", "happened_on"] as const
+
 // ----------------------------------------------------------------- รอบเพาะปลูก
 
 export async function listSeasons(): Promise<Season[]> {
@@ -91,16 +104,22 @@ export async function updateSeason(
   id: string,
   patch: Partial<Omit<Season, "id">>
 ): Promise<void> {
-  const { supabase } = await requireUser()
-  const { error } = await supabase.from("farm_seasons").update(patch).eq("id", id)
+  const { supabase, userId } = await requireUser()
+  const values = pick(patch, SEASON_FIELDS)
+  if (typeof values.name === "string") {
+    values.name = values.name.trim()
+    if (!values.name) throw new Error("ชื่อรอบเพาะปลูกว่างไม่ได้")
+  }
+  const { error } = await supabase.from("farm_seasons").update(values).eq("id", id).eq("user_id", userId)
   if (error) throw new Error(`updateSeason: ${error.message}`)
   revalidatePath("/ledger")
 }
 
 /** ลบรอบ -> รายการในรอบนั้นถูกลบตามไปด้วย (on delete cascade) */
 export async function deleteSeason(id: string): Promise<void> {
-  const { supabase } = await requireUser()
-  const { error } = await supabase.from("farm_seasons").delete().eq("id", id)
+  const { supabase, userId } = await requireUser()
+  // กรอง user_id ด้วย — RLS เปิดให้แอดมินลบรอบของทุกคน (037) หน้าสมุดบัญชีต้องลบได้แค่ของตัวเอง
+  const { error } = await supabase.from("farm_seasons").delete().eq("id", id).eq("user_id", userId)
   if (error) throw new Error(`deleteSeason: ${error.message}`)
   revalidatePath("/ledger")
 }
@@ -141,8 +160,8 @@ export async function createCustomCategory(input: {
 
 /** ลบหมวดที่เพิ่มเอง — รายการเก่ายังคงชื่อหมวดเดิมไว้ เพราะเก็บเป็นข้อความ */
 export async function deleteCustomCategory(id: string): Promise<void> {
-  const { supabase } = await requireUser()
-  const { error } = await supabase.from("farm_categories").delete().eq("id", id)
+  const { supabase, userId } = await requireUser()
+  const { error } = await supabase.from("farm_categories").delete().eq("id", id).eq("user_id", userId)
   if (error) throw new Error(`deleteCustomCategory: ${error.message}`)
   revalidatePath("/ledger")
 }
@@ -194,15 +213,19 @@ export async function updateEntry(
   id: string,
   patch: Partial<Omit<Entry, "id" | "season_id">>
 ): Promise<void> {
-  const { supabase } = await requireUser()
-  const { error } = await supabase.from("farm_entries").update(patch).eq("id", id)
+  const { supabase, userId } = await requireUser()
+  // ย้ายรายการข้ามรอบไม่ได้ (season_id ไม่อยู่ในช่องที่แก้ได้)
+  const values = pick(patch, ENTRY_FIELDS)
+  if (values.amount !== undefined && !(values.amount >= 0)) throw new Error("จำนวนเงินต้องไม่ติดลบ")
+  if (typeof values.title === "string") values.title = values.title.trim() || null
+  const { error } = await supabase.from("farm_entries").update(values).eq("id", id).eq("user_id", userId)
   if (error) throw new Error(`updateEntry: ${error.message}`)
   revalidatePath("/ledger")
 }
 
 export async function deleteEntry(id: string): Promise<void> {
-  const { supabase } = await requireUser()
-  const { error } = await supabase.from("farm_entries").delete().eq("id", id)
+  const { supabase, userId } = await requireUser()
+  const { error } = await supabase.from("farm_entries").delete().eq("id", id).eq("user_id", userId)
   if (error) throw new Error(`deleteEntry: ${error.message}`)
   revalidatePath("/ledger")
 }

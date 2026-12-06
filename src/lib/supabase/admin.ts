@@ -298,18 +298,28 @@ export async function adminListUsers(opts: {
 
 /**
  * Promote/demote a user. Cannot demote yourself.
+ *
+ * เฉพาะแอดมิน — ฐานข้อมูลบังคับอยู่แล้ว (trigger 033 + RLS ของ profiles ให้แก้แถวคนอื่นได้แค่แอดมิน)
+ * เดิมตรวจแค่สิทธิ์ "แก้ไขผู้ใช้" บทบาทอื่นที่ได้สิทธิ์นี้กดเปลี่ยน role แล้วไม่มี error
+ * แต่ไม่มีอะไรเปลี่ยน (RLS ตัดแถวทิ้งเงียบ ๆ) — ตรวจตรงนี้ให้ชัด และนับแถวที่แก้ได้จริง
  */
 export async function adminUpdateUserRole(userId: string, newRole: string) {
-  const { user: currentUser } = await requirePermission("users", "edit")
+  const { user: currentUser } = await requireAdmin()
   if (userId === currentUser.id && newRole !== "admin") {
     throw new Error("ไม่สามารถเปลี่ยน role ของตัวเองออกจาก admin ได้")
   }
   const supabase = await createClient()
-  const { error } = await supabase
+  // role ต้องมีอยู่จริง — ไม่งั้นบัญชีจะถูกตั้งเป็นบทบาทที่ไม่มีสิทธิ์อะไรเลย
+  const { data: role } = await supabase.from("roles").select("key").eq("key", newRole).maybeSingle()
+  if (!role) throw new Error(`ไม่พบบทบาท "${newRole}"`)
+
+  const { data, error } = await supabase
     .from("profiles")
     .update({ role: newRole })
     .eq("id", userId)
+    .select("id")
   if (error) throw new Error(`adminUpdateUserRole: ${error.message}`)
+  if (!data?.length) throw new Error("ไม่พบบัญชีผู้ใช้นี้")
 }
 
 /**
