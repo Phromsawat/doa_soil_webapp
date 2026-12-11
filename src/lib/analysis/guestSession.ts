@@ -21,6 +21,7 @@ export interface GuestReport extends GuestSoil {
   crop_id: string
   ph_value: number | null
   blend_formula_ids: string[]
+  blend_custom: string[]   // สูตรที่กรอกเอง เช่น "16-8-8"
   plan_tab: PlanTab
   created_at: string
 }

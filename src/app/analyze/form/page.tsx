@@ -20,6 +20,7 @@ import {
   listFertilizerFormulas,
   type FertilizerFormulaRow,
 } from "@/lib/supabase/fertilizerFormulas"
+import { resolveSlots, slotsFromSaved, splitSlots } from "@/lib/fertilizer/customFormula"
 import { useUser } from "@/lib/supabase/useUser"
 import { readGuestSoil, saveGuestReport, type GuestSoil } from "@/lib/analysis/guestSession"
 import { classify, LEVEL_COLORS, LEVEL_LABEL_TH } from "@/lib/soil/grid"
@@ -166,7 +167,8 @@ export default function AnalyzeForm() {
 
   const [formulas, setFormulas] = useState<FertilizerFormulaRow[]>([])
   const [formulasLoading, setFormulasLoading] = useState(true)
-  const [picked, setPicked] = useState<string[]>([""]) // สูตรปุ๋ยที่เลือก (สูงสุด 3)
+  // สูตรปุ๋ยที่เลือก (สูงสุด 3) — แต่ละช่องเป็น id ในรายการ หรือ "custom:N-P-K" ที่กรอกเอง
+  const [picked, setPicked] = useState<string[]>([""])
 
   const [calc, setCalc] = useState<FertilizerResult | null>(null)
   // แถบแผนปุ๋ยที่เลือกอยู่ — บันทึกไปกับผล หน้าผล/รายงาน PDF จะเปิดแถบนี้
@@ -235,7 +237,8 @@ export default function AnalyzeForm() {
           setK(fmtSoil(rec.k_value))
           if (rec.ph_value != null) setPh(String(rec.ph_value))
           if (rec.crop_id) setCropId(rec.crop_id)
-          if (rec.blend_formula_ids?.length) setPicked(rec.blend_formula_ids)
+          const saved = slotsFromSaved(rec.blend_formula_ids, rec.blend_custom)
+          if (saved.length) setPicked(saved)
           setFromImage({ id: rec.id, notes: rec.notes })
         })
         .catch(() => setError("เปิดผลวิเคราะห์ภาพไม่สำเร็จ — กรอกค่าดินเองได้"))
@@ -257,9 +260,9 @@ export default function AnalyzeForm() {
   const cropName = crops.find((c) => c.id === cropId)?.name ?? ""
 
   // สูตรของปุ๋ยที่เลือก — แผนใส่ปุ๋ยใช้ตัดสินว่าจะยึดตารางแม่ปุ๋ยของกรมฯ หรือไม่
-  const pickedGrades = picked
-    .map((id) => formulas.find((f) => f.id === id)?.grade ?? "")
-    .filter(Boolean)
+  // (สูตรที่กรอกเองมี grade รูปแบบเดียวกับรายการ เช่น "16-8-8" จึงเทียบกับตารางได้เหมือนกัน)
+  const pickedFormulas = resolveSlots(picked, formulas)
+  const pickedGrades = pickedFormulas.map((f) => f.grade ?? "").filter(Boolean)
 
   // ยังใช้ค่าจากแผนที่อยู่ไหม (แก้ครบทุกช่องแล้ว = ไม่ใช่ค่าจากแผนที่แล้ว) — ใช้ระบุในหมายเหตุตอนบันทึก
   const usingMapValues =
@@ -291,17 +294,7 @@ export default function AnalyzeForm() {
         p2o5: r.target_p2o5 ?? 0,
         k2o: r.target_k2o ?? 0,
       }
-      const selected = picked
-        .map((id) => formulas.find((f) => f.id === id))
-        .filter((f): f is FertilizerFormulaRow => !!f)
-        .map((f) => ({
-          id: f.id,
-          name: f.name,
-          grade: f.grade,
-          n: f.n_percent,
-          p2o5: f.p2o5_percent,
-          k2o: f.k2o_percent,
-        }))
+      const selected = pickedFormulas
       const hasTarget = target.n > 0 || target.p2o5 > 0 || target.k2o > 0
       setBlendResult(
         hasTarget && selected.length > 0 ? blendFertilizer(target, selected) : null
@@ -347,7 +340,8 @@ export default function AnalyzeForm() {
         latitude: mapPick?.lat ?? null,
         longitude: mapPick?.lng ?? null,
         notes: notes || null,
-        blend_formula_ids: picked.filter(Boolean),   // ปุ๋ยที่เลือกในขั้นที่ 3
+        blend_formula_ids: splitSlots(picked).ids,   // ปุ๋ยที่เลือกในขั้นที่ 3
+        blend_custom: splitSlots(picked).custom,     // สูตรที่กรอกเอง เช่น "16-8-8"
         plan_tab: planTab,
         analysis_id: fromImage?.id ?? null,
       })
@@ -396,7 +390,8 @@ export default function AnalyzeForm() {
       k_value: kN,
       ph_value: num(ph),
       ...place,
-      blend_formula_ids: picked.filter(Boolean),
+      blend_formula_ids: splitSlots(picked).ids,
+      blend_custom: splitSlots(picked).custom,
       plan_tab: planTab,
       created_at: new Date().toISOString(),
     })
@@ -541,7 +536,7 @@ export default function AnalyzeForm() {
           <StepHeader
             n={3}
             title="เลือกปุ๋ยที่จะใช้"
-            hint="เลือกปุ๋ย 1–3 สูตร"
+            hint="เลือกจากรายการหรือกรอกสูตรเอง 1–3 สูตร"
           />
           <FertilizerPicker
             formulas={formulas}

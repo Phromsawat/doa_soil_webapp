@@ -6,6 +6,7 @@ import {
   type FertilizerFormulaRow,
 } from "@/lib/supabase/fertilizerFormulas"
 import { blendFertilizer, type Formula } from "@/lib/fertilizer/blend"
+import { isCustomSlot, resolveSlots } from "@/lib/fertilizer/customFormula"
 import BlendResultCard from "@/components/fertilizer/BlendResultCard"
 
 interface Target {
@@ -22,7 +23,7 @@ interface Target {
 export default function FertilizerBlend({
   target,
   unit,
-  picked,                   // fertilizer_formulas.id ที่บันทึกไว้กับ record นี้
+  picked,                   // ช่องปุ๋ยที่บันทึกไว้กับ record นี้: fertilizer_formulas.id หรือ "custom:N-P-K"
   embedded = false,         // true = ไม่มีการ์ด/หัวข้อของตัวเอง (ใช้ตอนฝังในหน้าที่มีหัวข้ออยู่แล้ว)
 }: {
   target: Target
@@ -36,7 +37,8 @@ export default function FertilizerBlend({
   const pickedIds = useMemo(() => (picked ?? []).filter(Boolean), [picked])
 
   useEffect(() => {
-    if (pickedIds.length === 0) { setLoading(false); return }
+    // มีแต่สูตรที่กรอกเอง = ไม่ต้องโหลดรายการ
+    if (!pickedIds.some((s) => !isCustomSlot(s))) { setLoading(false); return }
     listFertilizerFormulas()
       .then(setFormulas)
       .catch(() => {})
@@ -51,18 +53,7 @@ export default function FertilizerBlend({
   const hasTarget = tgt.n > 0 || tgt.p2o5 > 0 || tgt.k2o > 0
 
   const selectedFormulas = useMemo<Formula[]>(
-    () =>
-      pickedIds
-        .map((id) => formulas.find((f) => f.id === id))
-        .filter((f): f is FertilizerFormulaRow => !!f)
-        .map((f) => ({
-          id: f.id,
-          name: f.name,
-          grade: f.grade,
-          n: f.n_percent,
-          p2o5: f.p2o5_percent,
-          k2o: f.k2o_percent,
-        })),
+    () => resolveSlots(pickedIds, formulas),
     [pickedIds, formulas]
   )
 

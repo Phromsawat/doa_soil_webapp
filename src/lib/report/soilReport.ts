@@ -17,7 +17,8 @@ import {
   type PlanTab,
 } from "@/lib/fertilizer/chemicalPlan"
 import { listFertilizerFormulas } from "@/lib/supabase/fertilizerFormulas"
-import { blendFertilizer, type Formula } from "@/lib/fertilizer/blend"
+import { blendFertilizer } from "@/lib/fertilizer/blend"
+import { cleanCustomGrades, resolveSlots, slotsFromSaved } from "@/lib/fertilizer/customFormula"
 
 // =============================================================================
 // ข้อมูลของรายงานผลวิเคราะห์ดิน (หน้า /analyze/result/print) — คำนวณจากค่าที่ส่งมา อ่านแค่ข้อมูลอ้างอิง
@@ -38,6 +39,7 @@ export interface ReportInput {
   latitude: number | null
   longitude: number | null
   blend_formula_ids: string[] | null
+  blend_custom?: string[] | null   // สูตรที่กรอกเอง (migration 051) — ผลเก่า/ผลที่ยังไม่มีคอลัมน์ = ไม่มี
   created_at: string
 }
 
@@ -69,6 +71,7 @@ export async function buildSoilReport(raw: ReportInput, selectedTab: PlanTab | n
     blend_formula_ids: (Array.isArray(raw.blend_formula_ids) ? raw.blend_formula_ids : [])
       .filter((x): x is string => typeof x === "string" && !!x)
       .slice(0, 3),
+    blend_custom: cleanCustomGrades(raw.blend_custom),
     created_at: typeof raw.created_at === "string" && !isNaN(Date.parse(raw.created_at))
       ? raw.created_at
       : new Date().toISOString(),
@@ -92,13 +95,8 @@ export async function buildSoilReport(raw: ReportInput, selectedTab: PlanTab | n
 
   // ปุ๋ยที่ผู้ใช้เลือกไว้ + ปริมาณที่ต้องใช้ (ต้องคำนวณก่อน เพราะแถบ "ปุ๋ยเคมี"
   // ใช้สูตรที่เลือกตัดสินว่าจะยึดตารางไหน และไม้ผลอาจต้องแบ่งจากค่านี้ตามระยะ)
-  const picked: Formula[] = (record.blend_formula_ids ?? [])
-    .map((fid) => formulas.find((f) => f.id === fid))
-    .filter((f): f is (typeof formulas)[number] => !!f)
-    .map((f) => ({
-      id: f.id, name: f.name, grade: f.grade,
-      n: f.n_percent, p2o5: f.p2o5_percent, k2o: f.k2o_percent,
-    }))
+  // สูตรในรายการ + สูตรที่กรอกเอง (รวมไม่เกิน 3)
+  const picked = resolveSlots(slotsFromSaved(record.blend_formula_ids, record.blend_custom), formulas)
   const target = {
     n: calculation?.target_n ?? 0,
     p2o5: calculation?.target_p2o5 ?? 0,

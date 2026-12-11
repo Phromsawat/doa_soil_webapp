@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/Button"
 import { getAnalysis } from "@/lib/supabase/analyses"
 import { listCrops, calculateFertilizer, type CropOption, type FertilizerResult } from "@/lib/supabase/fertilizer"
 import { listFertilizerFormulas, type FertilizerFormulaRow } from "@/lib/supabase/fertilizerFormulas"
-import { blendFertilizer, type Formula } from "@/lib/fertilizer/blend"
+import { blendFertilizer } from "@/lib/fertilizer/blend"
+import { resolveSlots, slotsFromSaved } from "@/lib/fertilizer/customFormula"
 import FertilizerBlend from "./FertilizerBlend"
 import FertilizerPlanTable from "@/components/fertilizer/FertilizerPlanTable"
 import CropNote from "@/components/fertilizer/CropNote"
@@ -63,15 +64,15 @@ function ResultContent() {
   // ปุ๋ยที่บันทึกไว้ + ปริมาณที่ต้องใช้
   // แถบ "ปุ๋ยเคมี" ของไม้ผลอาจคำนวณสดจากค่านี้ ถ้าไม่ส่งให้ตารางแผน
   // จะขึ้นว่า "เลือกปุ๋ยที่จะใช้แล้วกดคำนวณ" ทั้งที่บันทึกปุ๋ยไว้แล้ว
+  // สูตรในรายการ + สูตรที่กรอกเอง (migration 051) ในรูปแบบช่องปุ๋ยเดียวกับหน้าคำนวณ
+  const pickedSlots = useMemo(
+    () => slotsFromSaved(record?.blend_formula_ids, record?.blend_custom),
+    [record]
+  )
+  const pickedFormulas = useMemo(() => resolveSlots(pickedSlots, formulas), [pickedSlots, formulas])
+
   const blendResult = useMemo(() => {
-    const ids: string[] = record?.blend_formula_ids ?? []
-    const picked: Formula[] = ids
-      .map((fid) => formulas.find((f: FertilizerFormulaRow) => f.id === fid))
-      .filter((f): f is FertilizerFormulaRow => !!f)
-      .map((f: FertilizerFormulaRow) => ({
-        id: f.id, name: f.name, grade: f.grade,
-        n: f.n_percent, p2o5: f.p2o5_percent, k2o: f.k2o_percent,
-      }))
+    const picked = pickedFormulas
     const target = {
       n: calculation?.target_n ?? 0,
       p2o5: calculation?.target_p2o5 ?? 0,
@@ -79,11 +80,9 @@ function ResultContent() {
     }
     const hasTarget = target.n > 0 || target.p2o5 > 0 || target.k2o > 0
     return picked.length > 0 && hasTarget ? blendFertilizer(target, picked) : null
-  }, [record, formulas, calculation])
+  }, [pickedFormulas, calculation])
 
-  const pickedGrades = (record?.blend_formula_ids ?? [])
-    .map((fid: string) => formulas.find((f) => f.id === fid)?.grade ?? "")
-    .filter(Boolean)
+  const pickedGrades = pickedFormulas.map((f) => f.grade ?? "").filter(Boolean)
 
   if (loading) {
     return (
@@ -307,7 +306,7 @@ function ResultContent() {
               k2o: calculation.target_k2o,
             }}
             unit={calculation.unit}
-            picked={record.blend_formula_ids ?? []}
+            picked={pickedSlots}
           />
         )}
 

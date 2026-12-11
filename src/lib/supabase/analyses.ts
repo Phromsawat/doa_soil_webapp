@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
+import { cleanCustomGrades, MAX_FORMULAS } from "@/lib/fertilizer/customFormula"
 import type {
   AnalysisInsert,
   AnalysisImage,
@@ -182,6 +183,7 @@ export async function saveManualAnalysis(input: {
   longitude?: number | null
   notes?: string | null
   blend_formula_ids?: string[]      // สูตรปุ๋ยที่เลือกไว้ตอนกรอกฟอร์ม (สูงสุด 3)
+  blend_custom?: string[]           // สูตรที่กรอกเอง เช่น "16-8-8" — รวมกับข้างบนไม่เกิน 3 (migration 051)
   plan_tab?: "chemical" | "organic70" // แถบแผนปุ๋ยที่เลือกอยู่ตอนกดบันทึก
   /** มาจากหน้าอัปโหลดรูป (/analyze/form?from=...) — บันทึกทับรายการนั้นแทนการสร้างรายการใหม่ */
   analysis_id?: string | null
@@ -201,10 +203,20 @@ export async function saveManualAnalysis(input: {
     latitude: input.latitude ?? null,
     longitude: input.longitude ?? null,
     notes: input.notes ?? null,
-    blend_formula_ids: (input.blend_formula_ids ?? []).filter(Boolean).slice(0, 3),
+    ...blendColumns(input),
     // ส่งเฉพาะเมื่อไม่ใช่ค่าตั้งต้นของคอลัมน์ ('chemical')
     ...(input.plan_tab && input.plan_tab !== "chemical" ? { plan_tab: input.plan_tab } : {}),
   })
+}
+
+/**
+ * ปุ๋ยที่เลือก → คอลัมน์ที่บันทึก: สูตรในรายการ + สูตรที่กรอกเอง รวมกันไม่เกิน 3
+ * server action ถูกเรียกตรง ๆ ได้ — ตรวจสูตรที่กรอกเองซ้ำที่นี่ (คอลัมน์มี constraint อีกชั้น)
+ */
+function blendColumns(input: { blend_formula_ids?: string[]; blend_custom?: string[] }) {
+  const ids = (input.blend_formula_ids ?? []).filter(Boolean).slice(0, MAX_FORMULAS)
+  const custom = cleanCustomGrades(input.blend_custom).slice(0, MAX_FORMULAS - ids.length)
+  return { blend_formula_ids: ids, blend_custom: custom }
 }
 
 /**
@@ -228,7 +240,7 @@ async function updateImageAnalysis(
       k_value: input.k_value ?? null,
       ph_value: input.ph_value ?? null,
       notes: input.notes ?? null,
-      blend_formula_ids: (input.blend_formula_ids ?? []).filter(Boolean).slice(0, 3),
+      ...blendColumns(input),
       plan_tab: input.plan_tab ?? "chemical",
       status: "completed",
     })
