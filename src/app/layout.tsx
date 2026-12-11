@@ -15,7 +15,7 @@ import "@fontsource/inter/600.css"
 import "@fontsource/inter/700.css"
 
 export const metadata: Metadata = {
-  title: "DOA Soil Test Kit - วิเคราะห์สารอาหารในดินเพื่อเกษตรกรไทย",
+  title: "DOA Soil Test Kit - วิเคราะห์ธาตุอาหารในดินเพื่อเกษตรกรไทย",
   description: "ระบบวิเคราะห์ธาตุอาหารดิน ไนโตรเจน (N), ฟอสฟอรัส (P), โพแทสเซียม (K) พร้อมแผนการใส่ปุ๋ยสําหรับพืชแต่ละชนิด",
   appleWebApp: {
     capable: true,

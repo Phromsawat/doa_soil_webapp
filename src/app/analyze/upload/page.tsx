@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
 import * as Dialog from "@radix-ui/react-dialog"
-import { Folder, Ban, Map, Loader2, CheckCircle2, Calculator, RotateCcw } from "lucide-react"
+import { Folder, Ban, Map, Loader2, CheckCircle2, Calculator, RotateCcw, Maximize2, X } from "lucide-react"
 import { createAnalysis, removeAnalysisImage } from "@/lib/supabase/analyses"
 import { predictAnalysis, type PredictResult } from "@/lib/supabase/prediction"
 import { predictGuest } from "@/lib/supabase/guestPrediction"
@@ -67,6 +67,19 @@ export default function AnalyzeUpload() {
   const [files, setFiles] = useState<Record<NutrientCode, File | null>>({
     OM: null, P: null, K: null,
   })
+  // รูปตัวอย่างของไฟล์ที่เลือก — object URL อยู่ในเครื่องผู้ใช้เท่านั้น
+  // คืนหน่วยความจำทุกครั้งที่เปลี่ยน/ยกเลิกรูป และตอนออกจากหน้า (รูปจากกล้องมือถือใหญ่หลาย MB)
+  const [previews, setPreviews] = useState<Partial<Record<NutrientCode, string>>>({})
+  const previewUrlsRef = useRef(new Set<string>())
+  useEffect(() => {
+    const urls = previewUrlsRef.current
+    return () => {
+      urls.forEach((u) => URL.revokeObjectURL(u))
+      urls.clear()
+    }
+  }, [])
+  // ช่องที่กำลังดูรูปขนาดเต็ม
+  const [zoomCode, setZoomCode] = useState<NutrientCode | null>(null)
   const [sampleCode, setSampleCode] = useState("")
   const [phone, setPhone] = useState("")
   const [postalCode, setPostalCode] = useState("")
@@ -189,11 +202,29 @@ export default function AnalyzeUpload() {
       return
     }
     setFiles((prev) => ({ ...prev, [code]: file }))
+    showPreview(code, file)
     setRejected((prev) => {
       const next = { ...prev }
       delete next[code]
       return next
     })
+  }
+
+  const showPreview = (code: NutrientCode, file: File | null) => {
+    const old = previews[code]
+    if (old) {
+      URL.revokeObjectURL(old)
+      previewUrlsRef.current.delete(old)
+    }
+    const url = file ? URL.createObjectURL(file) : undefined
+    if (url) previewUrlsRef.current.add(url)
+    setPreviews((prev) => ({ ...prev, [code]: url }))
+  }
+
+  const clearPreviews = () => {
+    previewUrlsRef.current.forEach((u) => URL.revokeObjectURL(u))
+    previewUrlsRef.current.clear()
+    setPreviews({})
   }
 
   const handleSubmit = async () => {
@@ -295,6 +326,7 @@ export default function AnalyzeUpload() {
   // เริ่มตัวอย่างใหม่ — คงพื้นที่/เบอร์โทรไว้ (มักเป็นแปลงเดียวกัน)
   const resetForNext = () => {
     setFiles({ OM: null, P: null, K: null })
+    clearPreviews()
     setSampleCode("")
     setAnalysisId(null)
     uploadedRef.current = {}
@@ -308,11 +340,11 @@ export default function AnalyzeUpload() {
     <div className="font-thai pb-32">
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-8 mt-4 mx-4">
 
-        {/* Section 1: สารอาหารในดิน */}
+        {/* Section 1: ธาตุอาหารในดิน */}
         <div className="space-y-4">
           <div className="mb-4">
             <div className="flex items-center gap-2 text-gray-800 font-semibold text-lg">
-              <span>สารอาหารในดิน</span>
+              <span>ธาตุอาหารในดิน</span>
             </div>
             <p className="mt-0.5 text-xs text-gray-500">รูปแผ่นทดสอบ JPG, PNG หรือ WebP</p>
           </div>
@@ -361,6 +393,27 @@ export default function AnalyzeUpload() {
                 </div>
               </div>
             </div>
+            {/* รูปตัวอย่าง — จัดแนวตรงกับช่องชื่อไฟล์ (ป้ายชื่อกว้าง 10rem + ช่องว่าง 0.75rem) กดเพื่อดูขนาดเต็ม */}
+            {previews[code] && (
+              <div className="lg:pl-[10.75rem]">
+                <button
+                  type="button"
+                  onClick={() => setZoomCode(code)}
+                  title="ดูรูปขนาดเต็ม"
+                  className="group relative inline-block overflow-hidden rounded-lg border border-gray-200 bg-white"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previews[code]}
+                    alt={`รูปแผ่นทดสอบ${label}`}
+                    className="block h-36 w-auto max-w-full object-contain"
+                  />
+                  <span className="absolute right-1.5 top-1.5 rounded-full bg-black/45 p-1 text-white opacity-80 transition-opacity group-hover:opacity-100">
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  </span>
+                </button>
+              </div>
+            )}
             {rejected[code] && (
               <p className="px-2 text-xs text-red-600">{rejected[code]}</p>
             )}
@@ -579,6 +632,32 @@ export default function AnalyzeUpload() {
                 onCancel={() => setIsMapOpen(false)}
                 initialLat={lat ? Number(lat) : undefined}
                 initialLng={lng ? Number(lng) : undefined}
+              />
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* ดูรูปตัวอย่างขนาดเต็ม — ไว้ตรวจว่าแผ่นทดสอบชัดก่อนกดทำนาย */}
+      <Dialog.Root open={zoomCode !== null} onOpenChange={(open) => { if (!open) setZoomCode(null) }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 bg-black/70 z-[100]" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-[101] w-[95vw] max-w-3xl -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-3 shadow-2xl">
+            <div className="flex items-center justify-between px-1 pb-2">
+              <Dialog.Title className="text-sm font-semibold text-gray-800">
+                {zoomCode ? labelOf(zoomCode) : ""}
+              </Dialog.Title>
+              <Dialog.Close aria-label="ปิด" className="rounded-full p-1 text-gray-500 hover:bg-gray-100">
+                <X className="h-5 w-5" />
+              </Dialog.Close>
+            </div>
+            <Dialog.Description className="sr-only">รูปแผ่นทดสอบที่เลือกไว้</Dialog.Description>
+            {zoomCode && previews[zoomCode] && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={previews[zoomCode]}
+                alt={`รูปแผ่นทดสอบ${labelOf(zoomCode)}`}
+                className="mx-auto block max-h-[80vh] w-auto max-w-full rounded-lg object-contain"
               />
             )}
           </Dialog.Content>
