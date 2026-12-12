@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { cleanCustomGrades, MAX_FORMULAS } from "@/lib/fertilizer/customFormula"
+import { cleanExtraValues, type ExtraNutrientValues } from "@/lib/soil/extraNutrients"
 import type {
   AnalysisInsert,
   AnalysisImage,
@@ -176,6 +177,8 @@ export async function saveManualAnalysis(input: {
   p_value?: number | null
   k_value?: number | null
   ph_value?: number | null
+  /** ธาตุอาหารอื่นที่กรอกเพิ่ม (mg/kg) — ไม่ส่งมา = ไม่แตะคอลัมน์นี้ (แอดมินไม่ได้เปิดใช้) */
+  extra_nutrients?: ExtraNutrientValues
   province?: string | null
   amphur?: string | null
   district?: string | null
@@ -197,6 +200,7 @@ export async function saveManualAnalysis(input: {
     p_value: input.p_value ?? null,
     k_value: input.k_value ?? null,
     ph_value: input.ph_value ?? null,
+    ...(input.extra_nutrients ? { extra_nutrients: cleanExtraValues(input.extra_nutrients) } : {}),
     province: input.province ?? null,
     amphur: input.amphur ?? null,
     district: input.district ?? null,
@@ -239,6 +243,7 @@ async function updateImageAnalysis(
       p_value: input.p_value ?? null,
       k_value: input.k_value ?? null,
       ph_value: input.ph_value ?? null,
+      ...(input.extra_nutrients ? { extra_nutrients: cleanExtraValues(input.extra_nutrients) } : {}),
       notes: input.notes ?? null,
       ...blendColumns(input),
       plan_tab: input.plan_tab ?? "chemical",

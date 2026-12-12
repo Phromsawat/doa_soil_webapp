@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
+import { cleanExtraCodes, EXTRA_NUTRIENTS_SETTING, type ExtraNutrientCode } from "@/lib/soil/extraNutrients"
 
 const SHOW_SOIL_MAP = "show_soil_map"
 
@@ -58,4 +59,27 @@ export function useShowSoilMap(): boolean {
   }, [])
 
   return show
+}
+
+/**
+ * ธาตุอาหารอื่นในดินที่แอดมินเปิดให้กรอก (ตั้งค่าจาก /admin/settings) — ปิดหมด/อ่านไม่ได้ = []
+ * อ่านครั้งเดียวตอนเปิดหน้า: ช่องกรอกไม่ควรหายไประหว่างที่ผู้ใช้กำลังกรอกอยู่
+ */
+export function useExtraNutrients(): ExtraNutrientCode[] {
+  const [codes, setCodes] = useState<ExtraNutrientCode[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    createClient()
+      .from("app_settings")
+      .select("value")
+      .eq("key", EXTRA_NUTRIENTS_SETTING)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setCodes(cleanExtraCodes(data?.value))
+      })
+    return () => { cancelled = true }
+  }, [])
+
+  return codes
 }

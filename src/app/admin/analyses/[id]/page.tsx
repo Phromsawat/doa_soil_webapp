@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { adminGetAnalysis } from "@/lib/supabase/admin"
 import { unitTh } from "@/lib/fertilizer/unit"
 import { inputModeLabel } from "@/lib/analysis/inputMode"
+import { extraEntries, extraLabel } from "@/lib/soil/extraNutrients"
 import { ArrowLeft, MapPin, User, Calendar, FileText } from "lucide-react"
 
 export const dynamic = "force-dynamic"
@@ -28,6 +29,7 @@ export default async function AdminAnalysisDetailPage({ params }: PageProps) {
   })
   const cropName = (record.crops as { name?: string } | null)?.name ?? "-"
   const result = record.analysis_results?.[0]
+  const extras = extraEntries(record.extra_nutrients)
   const location = [record.district, record.amphur, record.province].filter(Boolean).join(" / ") || "-"
 
   return (
@@ -116,6 +118,20 @@ export default async function AdminAnalysisDetailPage({ params }: PageProps) {
             </div>
           ))}
         </div>
+        {/* ธาตุอาหารอื่นที่ผู้ใช้กรอกเพิ่ม — ไม่มีค่า = ไม่แสดง */}
+        {extras.length > 0 && (
+          <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 border-t border-gray-100 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+            {extras.map((n) => (
+              <div key={n.code} className="flex justify-between gap-3 text-sm">
+                <span className="text-gray-500">{extraLabel(n)}</span>
+                <span className="font-medium text-gray-900">
+                  {n.value.toLocaleString("th-TH", { maximumFractionDigits: 4 })}{" "}
+                  <span className="text-xs font-normal text-gray-400">mg/kg</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Uploaded images */}

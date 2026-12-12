@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { requirePermission } from "@/lib/supabase/permissions"
 import { revalidatePath } from "next/cache"
+import { cleanExtraCodes, EXTRA_NUTRIENTS_SETTING, type ExtraNutrientCode } from "@/lib/soil/extraNutrients"
 
 // =============================================================================
 // ตั้งค่าระบบ (app_settings) — feature flags
@@ -38,6 +39,34 @@ export async function setShowSoilMap(value: boolean): Promise<void> {
   if (error) throw new Error(`setShowSoilMap: ${error.message}`)
   revalidatePath("/")
   revalidatePath("/map")
+  revalidatePath("/admin/settings")
+}
+
+// =============================================================================
+// ธาตุอาหารอื่นในดินที่เปิดให้ผู้ใช้กรอก (Ca, Mg, S, Fe, ...) — ไม่มีแถวในตาราง = ปิดทั้งหมด
+// หน้าคำนวณปุ๋ยอ่านผ่าน useExtraNutrients (useSettings.ts)
+// =============================================================================
+
+/** รายชื่อธาตุที่เปิดอยู่ — อ่านไม่ได้จะ throw (หน้าแอดมินต้องไม่แสดงว่า "ปิดหมด" แล้วบันทึกทับของจริง) */
+export async function getEnabledExtraNutrients(): Promise<ExtraNutrientCode[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("app_settings")
+    .select("value")
+    .eq("key", EXTRA_NUTRIENTS_SETTING)
+    .maybeSingle()
+  if (error) throw new Error(`getEnabledExtraNutrients: ${error.message}`)
+  return cleanExtraCodes(data?.value)
+}
+
+/** ตั้งว่าจะเปิดให้กรอกธาตุไหนบ้าง (ส่งรายชื่อทั้งหมดที่เปิด) */
+export async function setEnabledExtraNutrients(codes: ExtraNutrientCode[]): Promise<void> {
+  await requirePermission("settings", "edit")
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from("app_settings")
+    .upsert({ key: EXTRA_NUTRIENTS_SETTING, value: cleanExtraCodes(codes) }, { onConflict: "key" })
+  if (error) throw new Error(`setEnabledExtraNutrients: ${error.message}`)
   revalidatePath("/admin/settings")
 }
 

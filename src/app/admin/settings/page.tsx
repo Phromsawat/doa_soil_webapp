@@ -1,12 +1,17 @@
 import { Settings } from "lucide-react"
-import { getShowSoilMap, getSiteLogoSetting } from "@/lib/supabase/settings"
+import { getEnabledExtraNutrients, getShowSoilMap, getSiteLogoSetting } from "@/lib/supabase/settings"
+import ExtraNutrientSettings from "./ExtraNutrientSettings"
 import MapVisibilityToggle from "./MapVisibilityToggle"
 import SiteLogoUploader from "./SiteLogoUploader"
 
 export const dynamic = "force-dynamic"
 
 export default async function AdminSettingsPage() {
-  const [showMap, logo] = await Promise.all([getShowSoilMap(), getSiteLogoSetting().catch(() => null)])
+  const [showMap, logo, extraNutrients] = await Promise.all([
+    getShowSoilMap(),
+    getSiteLogoSetting().catch(() => null),
+    getEnabledExtraNutrients().catch(() => null),
+  ])
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -20,6 +25,14 @@ export default async function AdminSettingsPage() {
 
       <SiteLogoUploader customised={!!logo} updatedAt={logo?.updated_at ?? null} />
       <MapVisibilityToggle initial={showMap} />
+      {extraNutrients ? (
+        <ExtraNutrientSettings initial={extraNutrients} />
+      ) : (
+        // ไม่แสดงสวิตช์ถ้าอ่านค่าปัจจุบันไม่ได้ — กันกดแล้วบันทึกทับค่าที่ตั้งไว้จริง
+        <p className="rounded-2xl bg-red-50 px-5 py-4 text-sm text-red-600">
+          อ่านการตั้งค่าธาตุอาหารอื่นในดินไม่สำเร็จ — รีเฟรชหน้านี้อีกครั้ง
+        </p>
+      )}
     </div>
   )
 }

@@ -22,6 +22,16 @@ import {
 } from "@/lib/supabase/fertilizerFormulas"
 import { resolveSlots, slotsFromSaved, splitSlots } from "@/lib/fertilizer/customFormula"
 import { useUser } from "@/lib/supabase/useUser"
+import { useExtraNutrients } from "@/lib/supabase/useSettings"
+import {
+  EXTRA_NUTRIENT_GROUPS,
+  EXTRA_NUTRIENTS,
+  extraFromInputs,
+  extraInputProblem,
+  extraLabel,
+  extraToInputs,
+  type ExtraNutrientInputs,
+} from "@/lib/soil/extraNutrients"
 import { readGuestSoil, saveGuestReport, type GuestSoil } from "@/lib/analysis/guestSession"
 import { classify, LEVEL_COLORS, LEVEL_LABEL_TH } from "@/lib/soil/grid"
 import { bandLevel, type CropBands } from "@/lib/fertilizer/soilBands"
@@ -164,6 +174,9 @@ export default function AnalyzeForm() {
   const [p, setP] = useState("")
   const [k, setK] = useState("")
   const [ph, setPh] = useState("") // เก็บลง DB เฉยๆ ยังไม่นำมาคำนวณ
+  // ธาตุอาหารอื่น (Ca, Mg, Fe, ...) — มีช่องเฉพาะธาตุที่แอดมินเปิด เก็บลง DB เฉยๆ เหมือน pH
+  const enabledExtra = useExtraNutrients()
+  const [extra, setExtra] = useState<ExtraNutrientInputs>({})
 
   const [formulas, setFormulas] = useState<FertilizerFormulaRow[]>([])
   const [formulasLoading, setFormulasLoading] = useState(true)
@@ -236,6 +249,7 @@ export default function AnalyzeForm() {
           setP(fmtSoil(rec.p_value))
           setK(fmtSoil(rec.k_value))
           if (rec.ph_value != null) setPh(String(rec.ph_value))
+          setExtra(extraToInputs(rec.extra_nutrients))
           if (rec.crop_id) setCropId(rec.crop_id)
           const saved = slotsFromSaved(rec.blend_formula_ids, rec.blend_custom)
           if (saved.length) setPicked(saved)
@@ -316,6 +330,8 @@ export default function AnalyzeForm() {
   }
 
   async function handleSave() {
+    const problem = extraInputProblem(extra)
+    if (problem) return setError(problem)
     setError(null)
     setSaving(true)
     try {
@@ -334,6 +350,9 @@ export default function AnalyzeForm() {
         p_value: pN,
         k_value: kN,
         ph_value: num(ph),
+        // แอดมินไม่ได้เปิดธาตุไหนและรายการเดิมไม่มีค่า = ไม่ส่ง
+        extra_nutrients:
+          enabledExtra.length > 0 || Object.keys(extra).length > 0 ? extraFromInputs(extra) : undefined,
         province: mapPick?.area?.province ?? null,
         amphur: mapPick?.area?.amphur ?? null,
         district: mapPick?.area?.district ?? null,
@@ -367,6 +386,9 @@ export default function AnalyzeForm() {
   // ผู้ที่ไม่ได้ล็อกอิน: ไม่มีรายการให้หน้ารายงานอ่าน — ส่งค่าทั้งหมดไปทาง sessionStorage แทน
   function handleGuestPdf() {
     if (!ready || !calc) return
+    const problem = extraInputProblem(extra)
+    if (problem) return setError(problem)
+    setError(null)
     // พื้นที่: จุดที่ปักตอนดึงค่าจากแผนที่ก่อน ไม่มีก็ใช้พื้นที่ที่กรอกตอนอัปโหลดรูป
     const place = mapPick
       ? {
@@ -389,6 +411,7 @@ export default function AnalyzeForm() {
       p_value: pN,
       k_value: kN,
       ph_value: num(ph),
+      extra_nutrients: extraFromInputs(extra),
       ...place,
       blend_formula_ids: splitSlots(picked).ids,
       blend_custom: splitSlots(picked).custom,
@@ -405,6 +428,7 @@ export default function AnalyzeForm() {
     setP(row.p)
     setK(row.k)
     setPh(row.ph)
+    setExtra({}) // ค่าที่กรอกไว้ก่อนหน้าเป็นของตัวอย่างอื่น
     setPicked(row.formulaIds.length > 0 ? row.formulaIds : [""])
     setMapPick(null)
     invalidate()
@@ -528,6 +552,32 @@ export default function AnalyzeForm() {
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <NutrientInput label="ความเป็นกรด-ด่าง (pH)" unit="0–14" value={ph} onChange={(v) => { setPh(v); setSavedId(null) }} placeholder="เช่น 6.5" />
           </div>
+
+          {/* ธาตุอาหารอื่น — เฉพาะที่แอดมินเปิดใน /admin/settings (ปิดหมด = ไม่แสดงอะไร) */}
+          {enabledExtra.length > 0 && (
+            <div className="mt-5 space-y-4">
+              {EXTRA_NUTRIENT_GROUPS.map((g) => {
+                const items = EXTRA_NUTRIENTS.filter((n) => n.group === g.key && enabledExtra.includes(n.code))
+                return items.length === 0 ? null : (
+                  <div key={g.key}>
+                    <h3 className="mb-2 text-xs font-semibold text-gray-600">{g.title}</h3>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      {items.map((n) => (
+                        <NutrientInput
+                          key={n.code}
+                          label={extraLabel(n)}
+                          unit="mg/kg"
+                          value={extra[n.code] ?? ""}
+                          onChange={(v) => { setExtra((prev) => ({ ...prev, [n.code]: v })); setSavedId(null) }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
+              <p className="text-xs text-gray-400">เก็บเป็นข้อมูล ไม่นำไปคำนวณปุ๋ย</p>
+            </div>
+          )}
 
         </div>
 

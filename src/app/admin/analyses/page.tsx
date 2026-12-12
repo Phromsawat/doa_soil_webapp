@@ -5,7 +5,7 @@ import Link from "next/link"
 import { FileBarChart, Loader2, Search, ChevronLeft, ChevronRight, ImageIcon, Eye, Trash2, Camera, Pencil, Download, X } from "lucide-react"
 import { adminListAnalyses, adminDeleteAnalysis, adminExportAnalyses, adminCountAnalysesByMode } from "@/lib/supabase/admin"
 import { INPUT_MODE_LABEL } from "@/lib/analysis/inputMode"
-import { ANALYSES_XLSX_COLUMNS, ANALYSES_XLSX_STICKY_ROWS, buildAnalysesSheet } from "@/lib/export/analysesXlsx"
+import { analysesXlsxColumns, ANALYSES_XLSX_STICKY_ROWS, buildAnalysesSheet } from "@/lib/export/analysesXlsx"
 
 type Row = Awaited<ReturnType<typeof adminListAnalyses>>["rows"][number]
 
@@ -106,7 +106,7 @@ export default function AdminAnalysesPage() {
       const exportedAt = new Date().toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })
       await writeXlsxFile(buildAnalysesSheet(all, { filterText, exportedAt }), {
         sheet: "ประวัติการวิเคราะห์",
-        columns: ANALYSES_XLSX_COLUMNS,
+        columns: analysesXlsxColumns(all),
         stickyRowsCount: ANALYSES_XLSX_STICKY_ROWS,
       }).toFile(`ประวัติการวิเคราะห์-${new Date().toISOString().slice(0, 10)}.xlsx`)
     } catch (e) {

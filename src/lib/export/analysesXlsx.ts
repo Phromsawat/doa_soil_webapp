@@ -7,6 +7,7 @@ import type { Cell, CellObject, SheetData } from "write-excel-file/browser"
 import type { AnalysisExportRow } from "@/lib/supabase/admin"
 import { classify, LEVEL_LABEL_TH, type Nutrient } from "@/lib/soil/grid"
 import { INPUT_MODE_LABEL } from "@/lib/analysis/inputMode"
+import { EXTRA_NUTRIENTS } from "@/lib/soil/extraNutrients"
 
 const MODE_TH: Record<string, string> = INPUT_MODE_LABEL
 const STATUS_TH: Record<string, string> = {
@@ -15,16 +16,25 @@ const STATUS_TH: Record<string, string> = {
   failed: "ล้มเหลว",
 }
 
-const HEADERS = [
+/** ธาตุอาหารอื่นที่มีค่าอย่างน้อย 1 แถว — เพิ่มคอลัมน์ต่อจาก pH เฉพาะธาตุพวกนี้ (ไม่มีเลย = ไฟล์เหมือนเดิม) */
+const extraColumns = (rows: AnalysisExportRow[]) =>
+  EXTRA_NUTRIENTS.filter((n) => rows.some((r) => r.extra[n.code] !== undefined))
+
+const HEADERS_SOIL = [
   "ลำดับ", "วันที่บันทึก", "ชื่อผู้ใช้", "อีเมล", "ประเภท", "สถานะ", "พืช", "ประเภทพืช",
   "OM (%)", "ระดับ OM", "P (มก./กก.)", "ระดับ P", "K (มก./กก.)", "ระดับ K", "pH",
+]
+const HEADERS_PLACE = [
   "ตำบล", "อำเภอ", "จังหวัด", "ละติจูด", "ลองจิจูด", "หมายเหตุ",
 ]
-export const ANALYSES_XLSX_COLUMNS = [
-  6, 16, 22, 26, 17, 12, 14, 10,
-  9, 10, 11, 10, 11, 10, 7,
-  14, 14, 14, 11, 11, 40,
-].map((width) => ({ width }))
+/** ความกว้างคอลัมน์ — ต้องส่งแถวชุดเดียวกับ buildAnalysesSheet (จำนวนคอลัมน์ขึ้นกับธาตุที่มีค่า) */
+export const analysesXlsxColumns = (rows: AnalysisExportRow[]) =>
+  [
+    6, 16, 22, 26, 17, 12, 14, 10,
+    9, 10, 11, 10, 11, 10, 7,
+    ...extraColumns(rows).map(() => 12),
+    14, 14, 14, 11, 11, 40,
+  ].map((width) => ({ width }))
 export const ANALYSES_XLSX_STICKY_ROWS = 4
 
 /** timestamptz -> Date ที่ "ตัวเลข" เท่ากับเวลาไทย (Excel ไม่มีเขตเวลา จะแสดงตามตัวเลขนี้) */
@@ -58,11 +68,14 @@ export function buildAnalysesSheet(
     return text(lv ? LEVEL_LABEL_TH[lv] : "")
   }
 
+  const extras = extraColumns(rows)
+  const headers = [...HEADERS_SOIL, ...extras.map((n) => `${n.symbol} (มก./กก.)`), ...HEADERS_PLACE]
+
   const data: SheetData = [
-    [{ value: "ประวัติการวิเคราะห์ดิน — DOA-Soil Test Kit", fontWeight: "bold", columnSpan: HEADERS.length }],
-    [{ value: `เงื่อนไข: ${meta.filterText} · ทั้งหมด ${rows.length} รายการ · ส่งออกเมื่อ ${meta.exportedAt}`, textColor: "#6B7280", columnSpan: HEADERS.length }],
+    [{ value: "ประวัติการวิเคราะห์ดิน — DOA-Soil Test Kit", fontWeight: "bold", columnSpan: headers.length }],
+    [{ value: `เงื่อนไข: ${meta.filterText} · ทั้งหมด ${rows.length} รายการ · ส่งออกเมื่อ ${meta.exportedAt}`, textColor: "#6B7280", columnSpan: headers.length }],
     [],
-    HEADERS.map(head),
+    headers.map(head),
   ]
 
   rows.forEach((r, i) => {
@@ -80,6 +93,7 @@ export function buildAnalysesSheet(
       number(r.p), level("p", r.p),
       number(r.k), level("k", r.k),
       number(r.ph),
+      ...extras.map((n) => number(r.extra[n.code] ?? null)),
       text(r.district), text(r.amphur), text(r.province),
       number(r.latitude, "0.000000"), number(r.longitude, "0.000000"),
       cell({ value: r.notes ?? "", wrap: true }),

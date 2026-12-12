@@ -5,6 +5,7 @@ import type { SoilReportData } from "@/lib/report/soilReport"
 import type { PlanTab } from "@/lib/fertilizer/chemicalPlan"
 import { unitTh } from "@/lib/fertilizer/unit"
 import { compareGrade } from "@/lib/fertilizer/blend"
+import { extraEntries, extraLabel } from "@/lib/soil/extraNutrients"
 import { classify, scoreFromLevels, LEVEL_LABEL_TH } from "@/lib/soil/grid"
 
 // แผ่นรายงานผลวิเคราะห์ดิน — ใช้ทั้งผลที่บันทึกแล้ว (หน้า server) และผลของผู้ที่ไม่ได้ล็อกอิน (GuestReport)
@@ -115,6 +116,9 @@ function ReportPage({ data, ownerName }: { data: SoilReportData; ownerName: stri
   const fertScore = scoreFromLevels(om, p, k)
   const fertLevel = fertScore == null ? null : classify("sum", fertScore)
 
+  // ธาตุอาหารอื่นที่กรอกเพิ่ม (แอดมินเปิดช่องกรอกได้) — ไม่มีค่า = ไม่มีหัวข้อนี้ในรายงาน
+  const extras = extraEntries(record.extra_nutrients)
+
   return (
       // แผ่นรายงานขนาด A4 พอดี — ไฟล์ PDF ถ่ายจากแผ่นนี้ตรง ๆ จึงหน้าตาเหมือนที่เห็นบนจอ
       <A4Sheet>
@@ -197,6 +201,24 @@ function ReportPage({ data, ownerName }: { data: SoilReportData; ownerName: stri
               {fertLevel ? LEVEL_LABEL_TH[fertLevel] : "-"}
             </strong>
           </section>
+
+          {/* ---------- ธาตุอาหารรอง/เสริม ที่กรอกเพิ่ม ---------- */}
+          {extras.length > 0 && (
+            <section>
+              <h2 className="h2">
+                ธาตุอาหารรองและธาตุอาหารเสริม
+                <span className="h2-unit">มก./กก.</span>
+              </h2>
+              <div className="extras">
+                {extras.map((n) => (
+                  <div key={n.code}>
+                    <span>{extraLabel(n)}</span>
+                    <strong>{n.value.toLocaleString("th-TH", { maximumFractionDigits: 4 })}</strong>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* ---------- แผนการใส่ปุ๋ยตามระยะ ---------- */}
           {plans.length > 0 && (

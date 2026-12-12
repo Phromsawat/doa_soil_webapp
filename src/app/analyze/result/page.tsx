@@ -14,6 +14,7 @@ import FertilizerPlanTable from "@/components/fertilizer/FertilizerPlanTable"
 import CropNote from "@/components/fertilizer/CropNote"
 import type { PlanTab } from "@/lib/fertilizer/chemicalPlan"
 import { unitTh } from "@/lib/fertilizer/unit"
+import { extraEntries, extraLabel } from "@/lib/soil/extraNutrients"
 import { classify as classifySoil, type Nutrient, type SoilLevel } from "@/lib/soil/grid"
 
 type AnalysisRecord = Awaited<ReturnType<typeof getAnalysis>>
@@ -127,6 +128,8 @@ function ResultContent() {
     { key: "p" as const,  name: "ฟอสฟอรัส (P)",      unit: " mg/kg", value: record.p_value as number | null },
     { key: "k" as const,  name: "โพแทสเซียม (K)",    unit: " mg/kg", value: record.k_value as number | null },
   ]
+  // ธาตุอาหารอื่นที่กรอกเพิ่ม — แสดงตามที่บันทึกไว้ แม้แอดมินจะปิดช่องกรอกไปแล้ว
+  const extras = extraEntries(record.extra_nutrients)
   // รายการอัปโหลดรูปที่ยังไม่ได้เลือกพืช — ชวนไปเลือกพืชและคำนวณปุ๋ยต่อ
   const needsCrop = record.input_mode === "image_upload" && !record.crop_id
   const fromAi = !!record.ai_result
@@ -178,6 +181,21 @@ function ResultContent() {
             {record.notes && <><span>|</span><span className="text-gray-500 font-normal">{record.notes}</span></>}
           </div>
         </div>
+
+        {/* ธาตุอาหารอื่นที่กรอกเพิ่ม — ไม่มีค่า = ไม่แสดง */}
+        {extras.length > 0 && (
+          <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <h2 className="text-base font-medium text-text-primary mb-4">ธาตุอาหารรองและธาตุอาหารเสริม</h2>
+            <div className="grid grid-cols-1 gap-x-8 gap-y-2.5 sm:grid-cols-2">
+              {extras.map((n) => (
+                <div key={n.code} className="flex justify-between gap-3 text-xs font-medium text-text-secondary">
+                  <span>{extraLabel(n)}</span>
+                  <span>{n.value.toLocaleString("th-TH", { maximumFractionDigits: 4 })} mg/kg</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Uploaded images */}
         {record.analysis_images && record.analysis_images.length > 0 && (

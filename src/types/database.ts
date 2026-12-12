@@ -3,6 +3,8 @@
 // Regenerate later with: supabase gen types typescript --project-id <ref>
 // =============================================================================
 
+import type { ExtraNutrientValues } from "@/lib/soil/extraNutrients"
+
 export type UserRole = "user" | "admin"
 export type CropTypeUnit = "per_tree" | "per_rai"
 export type RecommendationMode = "100%" | "70%"
@@ -119,6 +121,7 @@ export interface Analysis {
   p_value: number | null
   k_value: number | null
   ph_value: number | null
+  extra_nutrients: ExtraNutrientValues // ธาตุอาหารอื่นที่กรอกเพิ่ม (mg/kg) เช่น { ca: 850 } (migration 052)
   province: string | null
   amphur: string | null
   district: string | null
@@ -196,10 +199,11 @@ export type CropUpdate = Partial<CropInsert>
 export type FertilizerRecommendationInsert = Omit<FertilizerRecommendation, "id" | "created_at" | "updated_at">
 export type FertilizerRecommendationUpdate = Partial<FertilizerRecommendationInsert>
 
-export type AnalysisInsert = Omit<Analysis, "id" | "created_at" | "updated_at" | "status" | "blend_formula_ids" | "blend_custom" | "plan_tab" | "ai_result"> & {
+export type AnalysisInsert = Omit<Analysis, "id" | "created_at" | "updated_at" | "status" | "blend_formula_ids" | "blend_custom" | "extra_nutrients" | "plan_tab" | "ai_result"> & {
   status?: AnalysisStatus
   blend_formula_ids?: string[]
   blend_custom?: string[]
+  extra_nutrients?: ExtraNutrientValues
   plan_tab?: Analysis["plan_tab"]
 }
 export type AnalysisUpdate = Partial<Omit<Analysis, "id" | "user_id" | "created_at" | "updated_at">>

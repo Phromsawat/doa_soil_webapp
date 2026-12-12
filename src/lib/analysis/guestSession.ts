@@ -3,6 +3,7 @@
 // ใช้ฝั่งเบราว์เซอร์เท่านั้น
 
 import type { PlanTab } from "@/lib/fertilizer/chemicalPlan"
+import type { ExtraNutrientValues } from "@/lib/soil/extraNutrients"
 
 /** ค่าดินที่แบบจำลองทำนายจากรูป + พื้นที่ที่กรอกในหน้าอัปโหลด */
 export interface GuestSoil {
@@ -20,6 +21,7 @@ export interface GuestSoil {
 export interface GuestReport extends GuestSoil {
   crop_id: string
   ph_value: number | null
+  extra_nutrients: ExtraNutrientValues   // ธาตุอาหารอื่นที่กรอกเพิ่ม (mg/kg)
   blend_formula_ids: string[]
   blend_custom: string[]   // สูตรที่กรอกเอง เช่น "16-8-8"
   plan_tab: PlanTab

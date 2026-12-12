@@ -220,6 +220,15 @@ input[type=number] {
 .report-root .fert span { font-size: 16px; font-weight: 700; color: #374151; }
 .report-root .fert strong { font-size: 24px; font-weight: 700; color: var(--muted); }
 
+/* ธาตุอาหารรอง/เสริมที่กรอกเพิ่ม — 3 คอลัมน์ ชื่อซ้าย ค่าขวา */
+.report-root .extras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 24px; }
+.report-root .extras > div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  padding: 4px 0; border-bottom: 1px dotted #d1d5db; font-size: 14.5px;
+}
+.report-root .extras span { color: #374151; white-space: nowrap; }
+.report-root .extras strong { font-weight: 700; }
+
 /* N-P-K */
 .report-root .npk { display: grid; gap: 8px; }
 .report-root .npk > div {

@@ -19,6 +19,7 @@ import {
 import { listFertilizerFormulas } from "@/lib/supabase/fertilizerFormulas"
 import { blendFertilizer } from "@/lib/fertilizer/blend"
 import { cleanCustomGrades, resolveSlots, slotsFromSaved } from "@/lib/fertilizer/customFormula"
+import { cleanExtraValues, type ExtraNutrientValues } from "@/lib/soil/extraNutrients"
 
 // =============================================================================
 // ข้อมูลของรายงานผลวิเคราะห์ดิน (หน้า /analyze/result/print) — คำนวณจากค่าที่ส่งมา อ่านแค่ข้อมูลอ้างอิง
@@ -33,6 +34,7 @@ export interface ReportInput {
   p_value: number | null
   k_value: number | null
   ph_value: number | null
+  extra_nutrients?: ExtraNutrientValues | null   // ธาตุอาหารอื่นที่กรอกเพิ่ม (migration 052)
   province: string | null
   amphur: string | null
   district: string | null
@@ -63,6 +65,7 @@ export async function buildSoilReport(raw: ReportInput, selectedTab: PlanTab | n
     p_value: numOrNull(raw.p_value),
     k_value: numOrNull(raw.k_value),
     ph_value: numOrNull(raw.ph_value),
+    extra_nutrients: cleanExtraValues(raw.extra_nutrients),
     province: strOrNull(raw.province),
     amphur: strOrNull(raw.amphur),
     district: strOrNull(raw.district),

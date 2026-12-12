@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { requirePermission } from "@/lib/supabase/permissions"
+import { cleanExtraValues, type ExtraNutrientValues } from "@/lib/soil/extraNutrients"
 
 // =============================================================================
 // ADMIN SERVER ACTIONS
@@ -659,6 +660,7 @@ export interface AnalysisExportRow {
   p: number | null
   k: number | null
   ph: number | null
+  extra: ExtraNutrientValues   // ธาตุอาหารอื่นที่กรอกเพิ่ม (mg/kg) — ไม่มี = {}
   district: string | null
   amphur: string | null
   province: string | null
@@ -700,6 +702,7 @@ export async function adminExportAnalyses(opts: AnalysisFilters = {}): Promise<A
   type Raw = {
     id: string; created_at: string; input_mode: string; status: string; user_id: string
     om_value: number | null; p_value: number | null; k_value: number | null; ph_value: number | null
+    extra_nutrients: unknown
     district: string | null; amphur: string | null; province: string | null
     latitude: number | null; longitude: number | null; notes: string | null
     crops: { name: string; crop_types: { name: string } | null } | null
@@ -710,7 +713,7 @@ export async function adminExportAnalyses(opts: AnalysisFilters = {}): Promise<A
       .from("analyses")
       .select(
         `id, created_at, input_mode, status, user_id,
-         om_value, p_value, k_value, ph_value,
+         om_value, p_value, k_value, ph_value, extra_nutrients,
          district, amphur, province, latitude, longitude, notes,
          crops(name, crop_types(name))`
       )
@@ -748,6 +751,7 @@ export async function adminExportAnalyses(opts: AnalysisFilters = {}): Promise<A
       p: num(r.p_value),
       k: num(r.k_value),
       ph: num(r.ph_value),
+      extra: cleanExtraValues(r.extra_nutrients),
       district: r.district,
       amphur: r.amphur,
       province: r.province,
