@@ -1,15 +1,17 @@
 // อัปโหลดรูปแผ่นทดสอบหนึ่งธาตุ (ใช้ฝั่งเบราว์เซอร์เท่านั้น)
 //
-// - ต้นฉบับ (≤ 12 MB เท่าขีดจำกัดของ API แบบจำลอง) ส่งให้แบบจำลองทำนายโดยไม่แตะไฟล์
+// - ต้นฉบับ (≤ 12 MB เท่าขีดจำกัดของ API แบบจำลอง) ส่งให้แบบจำลองทำนายโดยไม่แตะข้อมูลภาพ
 //   เพราะแบบจำลองอ่านค่าจากสี — การย่อ/บีบอัดใหม่ในเบราว์เซอร์แปลงสีได้ ผลจะไม่ตรงกับเว็บทำนายของทีม AI
-// - สำเนาย่อ (ด้านยาวสุด 1280 px, JPEG 85%) เก็บถาวรไว้แสดงในประวัติ/หน้าแอดมิน
-//   ต้นฉบับถูกลบฝั่ง server เมื่อทำนายสำเร็จ (predictAnalysis)
+//   ลบเฉพาะพิกัด GPS ที่กล้องฝังไว้ (stripGps) ก่อนออกจากเครื่องผู้ใช้
+// - สำเนาย่อ (ด้านยาวสุด 1280 px, JPEG 85%) ไว้แสดงในประวัติ/หน้าแอดมิน
+// ทำนายสำเร็จแล้วเก็บทั้งสองไฟล์ไว้ในคลังรูป (/admin/photos) ยกเว้นพื้นที่ถึงเพดาน (photoStorage.ts)
 // ทั้งสองไฟล์ส่งตรงเข้า Storage ด้วย signed upload URL ไม่ผ่าน Vercel (รับได้แค่ 4.5 MB ต่อคำขอ)
-// ผู้ที่ไม่ได้ล็อกอินใช้ uploadGuestPhotos — ส่งแค่ต้นฉบับไปที่พักชั่วคราว ไม่เก็บถาวร
+// ผู้ที่ไม่ได้ล็อกอินใช้ uploadGuestPhotos — ส่งไปที่พักชั่วคราวก่อน server ย้ายเข้าคลังเมื่อทำนายสำเร็จ
 
 import { createClient } from "@/lib/supabase/client"
 import { finishAnalysisImageUpload, prepareAnalysisImageUpload } from "@/lib/supabase/analyses"
 import { prepareGuestImageUpload } from "@/lib/supabase/guestPrediction"
+import { stripGps } from "@/lib/image/stripGps"
 import type { NutrientCode } from "@/types/database"
 
 export const MAX_PHOTO_BYTES = 12 * 1024 * 1024
@@ -59,25 +61,33 @@ export async function makeDisplayCopy(file: File): Promise<Blob> {
 }
 
 /**
- * ผู้ที่ไม่ได้ล็อกอิน: ส่งเฉพาะต้นฉบับขึ้นที่พักชั่วคราว (guest/<key>/) ให้ predictGuest อ่านแล้วลบทิ้ง
- * ไม่มีสำเนาย่อ เพราะไม่เก็บอะไรไว้แสดงในประวัติ
+ * ผู้ที่ไม่ได้ล็อกอิน: ส่งต้นฉบับ + สำเนาย่อขึ้นที่พักชั่วคราว (guest/<key>/) ให้ predictGuest อ่าน
+ * ทำนายสำเร็จ = server ย้ายเข้าคลังรูป, ไม่สำเร็จ = ลบทิ้ง
+ * สำเนาย่อมีไว้ให้คลังรูปเท่านั้น ทำหรือส่งไม่สำเร็จก็ยังทำนายได้ (แค่ไม่เก็บรูปนั้น)
  */
 export async function uploadGuestPhotos(files: Partial<Record<NutrientCode, File>>) {
   const picked = (Object.entries(files) as Array<[NutrientCode, File | undefined]>).filter(
     (e): e is [NutrientCode, File] => !!e[1]
   )
-  for (const [, file] of picked) {
+  // ทีละรูป ไม่ทำพร้อมกัน — รูปจากกล้องมือถือกินหน่วยความจำมากตอนย่อ
+  const ready: Partial<Record<NutrientCode, { original: File; display: Blob | null }>> = {}
+  for (const [code, file] of picked) {
     const problem = checkPhoto(file)
     if (problem) throw new Error(problem)
+    ready[code] = { original: await stripGps(file), display: await makeDisplayCopy(file).catch(() => null) }
   }
   const { key, uploads } = await prepareGuestImageUpload(
-    picked.map(([code, file]) => ({ code, type: photoType(file)!, size: file.size }))
+    picked.map(([code, file]) => ({ code, type: photoType(file)!, size: ready[code]!.original.size }))
   )
   const bucket = createClient().storage.from(BUCKET)
   const results = await Promise.all(
-    uploads.map((u) => {
-      const file = files[u.code]!
-      return bucket.uploadToSignedUrl(u.path, u.token, file, { contentType: photoType(file)! })
+    uploads.map(async (u) => {
+      const { original, display } = ready[u.code]!
+      const [o] = await Promise.all([
+        bucket.uploadToSignedUrl(u.path, u.token, original, { contentType: photoType(original)! }),
+        display && bucket.uploadToSignedUrl(u.display.path, u.display.token, display, { contentType: "image/jpeg" }),
+      ])
+      return o
     })
   )
   const err = results.find((r) => r.error)?.error
@@ -85,12 +95,13 @@ export async function uploadGuestPhotos(files: Partial<Record<NutrientCode, File
   return { key, paths: uploads.map((u) => u.path) }
 }
 
-export async function uploadSoilPhoto(analysisId: string, code: NutrientCode, file: File): Promise<void> {
-  const problem = checkPhoto(file)
+export async function uploadSoilPhoto(analysisId: string, code: NutrientCode, picked: File): Promise<void> {
+  const problem = checkPhoto(picked)
   if (problem) throw new Error(problem)
-  const type = photoType(file)!
+  const type = photoType(picked)!
 
-  const display = await makeDisplayCopy(file)
+  const display = await makeDisplayCopy(picked)
+  const file = await stripGps(picked)
   const t = await prepareAnalysisImageUpload(analysisId, code, { type, size: file.size })
 
   const bucket = createClient().storage.from(BUCKET)

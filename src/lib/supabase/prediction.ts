@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createServiceClient } from "@/lib/supabase/service"
 import { revalidatePath } from "next/cache"
 import { predictSoil, type ModelElement } from "@/lib/soilModel/client"
+import { photoKeepPolicy } from "@/lib/supabase/photoStorage"
 import type { NutrientCode } from "@/types/database"
 
 // =============================================================================
@@ -13,7 +14,7 @@ import type { NutrientCode } from "@/types/database"
 //      — ไม่ใช่สำเนาย่อ: แบบจำลองอ่านค่าจากสี ต้องได้ไฟล์เดียวกับที่ผู้ใช้ถ่าย
 //   3. ส่งให้แบบจำลอง แล้วบันทึกค่าลงรายการ — สถานะ "completed" หลังบันทึกสำเร็จเท่านั้น
 //      บันทึกด้วย service role: ผู้ใช้เขียน ai_result เองไม่ได้ (migration 044 — กันค่าปลอมบนแผนที่)
-//   4. ลบต้นฉบับทิ้ง เหลือสำเนาย่อไว้ในประวัติ (migration 041)
+//   4. เก็บต้นฉบับไว้ในคลังรูป (/admin/photos, migration 053) — พื้นที่ถึงเพดานแล้วจึงลบ เหลือแค่สำเนาย่อ
 // ข้อผิดพลาดที่คาดได้คืนเป็นค่า (ไม่ throw) เพื่อให้หน้าเว็บแสดงข้อความภาษาไทยได้ตรง ๆ
 // =============================================================================
 
@@ -122,8 +123,8 @@ export async function predictAnalysis(analysisId: string, elements: NutrientCode
     return fail("ทำนายสำเร็จแต่บันทึกผลไม่สำเร็จ กรุณาลองอีกครั้ง")
   }
 
-  // ทำนายเสร็จแล้ว ไม่ต้องใช้ต้นฉบับอีก — ลบไฟล์ (ไม่สำเร็จก็ไม่กระทบผล แค่ไฟล์ค้าง)
-  if (originals.length) {
+  // พื้นที่ถึงเพดาน — ลบต้นฉบับ เหลือสำเนาย่อ (ลบไม่สำเร็จก็ไม่กระทบผล แค่ไฟล์ค้าง)
+  if (originals.length && !(await photoKeepPolicy()).originals) {
     const { error: rmErr } = await supabase.storage.from(BUCKET).remove(originals)
     if (rmErr) console.error("predictAnalysis: remove originals", rmErr.message)
     else {

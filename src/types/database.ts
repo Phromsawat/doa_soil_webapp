@@ -154,7 +154,7 @@ export interface AnalysisImage {
   analysis_id: string
   nutrient_code: NutrientCode
   storage_path: string             // {user_id}/{analysis_id}/OM-<ver>.jpg — สำเนาย่อที่เก็บถาวร
-  original_path: string | null     // {user_id}/{analysis_id}/original/OM-<ver>.jpg — ต้นฉบับรอทำนาย (migration 041)
+  original_path: string | null     // {user_id}/{analysis_id}/original/OM-<ver>.jpg — ต้นฉบับ, null = เก็บแค่สำเนาย่อ (migration 053)
   public_url: string | null
   file_size_bytes: number | null
   width: number | null

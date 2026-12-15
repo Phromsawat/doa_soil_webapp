@@ -62,7 +62,7 @@ function toZipOption(e: {
 }
 
 export default function AnalyzeUpload() {
-  // ไม่ได้ล็อกอิน (รวมบัญชี anonymous ที่ค้างจากระบบเดิม) = ทำนายได้แต่ไม่บันทึกอะไร
+  // ไม่ได้ล็อกอิน (รวมบัญชี anonymous ที่ค้างจากระบบเดิม) = ทำนายได้แต่ไม่มีประวัติ
   const { isAuthenticated, loading: userLoading } = useUser()
   const [files, setFiles] = useState<Record<NutrientCode, File | null>>({
     OM: null, P: null, K: null,
@@ -254,8 +254,9 @@ export default function AnalyzeUpload() {
     }
   }
 
-  // ผู้ที่ไม่ได้ล็อกอิน: ส่งรูปให้แบบจำลองแล้วลบทิ้ง ผลอยู่ในหน้านี้ (และ sessionStorage) เท่านั้น
-  // ทำนายซ้ำ = อัปโหลดรูปที่เลือกอยู่ใหม่ทั้งชุด เพราะรูปรอบก่อนถูกลบไปแล้ว
+  // ผู้ที่ไม่ได้ล็อกอิน: ผลอยู่ในหน้านี้ (และ sessionStorage) ไม่มีประวัติ
+  // รูปที่ทำนายสำเร็จถูกเก็บในคลังรูปแบบไม่ระบุตัวตน พร้อมชื่อพื้นที่ (ไม่ส่งพิกัด เบอร์โทร รหัสตัวอย่าง)
+  // ทำนายซ้ำ = อัปโหลดรูปที่เลือกอยู่ใหม่ทั้งชุด เพราะรูปของรอบที่ไม่สำเร็จถูกลบไปแล้ว
   const predictOnly = async (): Promise<PredictResult> => {
     const { key, paths } = await uploadGuestPhotos({
       OM: files.OM ?? undefined,
@@ -263,7 +264,11 @@ export default function AnalyzeUpload() {
       K: files.K ?? undefined,
     })
     setPhase("predicting")
-    return predictGuest(key, paths)
+    return predictGuest(key, paths, {
+      province: area?.province ?? null,
+      amphur: area?.amphur ?? null,
+      district: area?.district ?? null,
+    })
   }
 
   // ผู้ที่ล็อกอิน: สร้างรายการวิเคราะห์ เก็บรูป แล้วบันทึกค่าที่ทำนายลงประวัติ
@@ -572,7 +577,7 @@ export default function AnalyzeUpload() {
             </p>
             {!isAuthenticated && (
               <p className="text-xs text-gray-400">
-                ผลนี้ไม่ถูกบันทึก ·{" "}
+                ผลนี้ไม่อยู่ในประวัติของคุณ ·{" "}
                 <Link href="/login?redirect=/analyze/upload" className="font-medium text-[#1A4D2E] hover:underline">
                   เข้าสู่ระบบ
                 </Link>{" "}

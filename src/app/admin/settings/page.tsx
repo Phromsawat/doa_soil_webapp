@@ -1,16 +1,18 @@
 import { Settings } from "lucide-react"
-import { getEnabledExtraNutrients, getShowSoilMap, getSiteLogoSetting } from "@/lib/supabase/settings"
+import { getEnabledExtraNutrients, getPhotoLimitMb, getShowSoilMap, getSiteLogoSetting } from "@/lib/supabase/settings"
 import ExtraNutrientSettings from "./ExtraNutrientSettings"
 import MapVisibilityToggle from "./MapVisibilityToggle"
+import PhotoLimitSetting from "./PhotoLimitSetting"
 import SiteLogoUploader from "./SiteLogoUploader"
 
 export const dynamic = "force-dynamic"
 
 export default async function AdminSettingsPage() {
-  const [showMap, logo, extraNutrients] = await Promise.all([
+  const [showMap, logo, extraNutrients, photoLimit] = await Promise.all([
     getShowSoilMap(),
     getSiteLogoSetting().catch(() => null),
     getEnabledExtraNutrients().catch(() => null),
+    getPhotoLimitMb().catch(() => null),
   ])
 
   return (
@@ -33,6 +35,7 @@ export default async function AdminSettingsPage() {
           อ่านการตั้งค่าธาตุอาหารอื่นในดินไม่สำเร็จ — รีเฟรชหน้านี้อีกครั้ง
         </p>
       )}
+      {photoLimit !== null && <PhotoLimitSetting initial={photoLimit} />}
     </div>
   )
 }

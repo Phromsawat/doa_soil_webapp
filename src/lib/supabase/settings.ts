@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { requirePermission } from "@/lib/supabase/permissions"
 import { revalidatePath } from "next/cache"
 import { cleanExtraCodes, EXTRA_NUTRIENTS_SETTING, type ExtraNutrientCode } from "@/lib/soil/extraNutrients"
+import { cleanPhotoLimitMb, PHOTO_LIMIT_SETTING, validPhotoLimitMb } from "@/lib/soil/photoLimit"
 
 // =============================================================================
 // ตั้งค่าระบบ (app_settings) — feature flags
@@ -67,6 +68,33 @@ export async function setEnabledExtraNutrients(codes: ExtraNutrientCode[]): Prom
     .from("app_settings")
     .upsert({ key: EXTRA_NUTRIENTS_SETTING, value: cleanExtraCodes(codes) }, { onConflict: "key" })
   if (error) throw new Error(`setEnabledExtraNutrients: ${error.message}`)
+  revalidatePath("/admin/settings")
+}
+
+// =============================================================================
+// เพดานพื้นที่ก่อนหยุดเก็บรูปต้นฉบับ (MB) — ใช้ใน photoStorage.ts
+// =============================================================================
+
+/** อ่านไม่ได้จะ throw (กันหน้าแอดมินแสดงค่าตั้งต้นแล้วบันทึกทับของจริง) */
+export async function getPhotoLimitMb(): Promise<number> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("app_settings")
+    .select("value")
+    .eq("key", PHOTO_LIMIT_SETTING)
+    .maybeSingle()
+  if (error) throw new Error(`getPhotoLimitMb: ${error.message}`)
+  return cleanPhotoLimitMb(data?.value)
+}
+
+export async function setPhotoLimitMb(mb: number): Promise<void> {
+  await requirePermission("settings", "edit")
+  if (!validPhotoLimitMb(mb)) throw new Error("เพดานต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป")
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from("app_settings")
+    .upsert({ key: PHOTO_LIMIT_SETTING, value: mb }, { onConflict: "key" })
+  if (error) throw new Error(`setPhotoLimitMb: ${error.message}`)
   revalidatePath("/admin/settings")
 }
 

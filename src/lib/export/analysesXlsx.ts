@@ -38,7 +38,7 @@ export const analysesXlsxColumns = (rows: AnalysisExportRow[]) =>
 export const ANALYSES_XLSX_STICKY_ROWS = 4
 
 /** timestamptz -> Date ที่ "ตัวเลข" เท่ากับเวลาไทย (Excel ไม่มีเขตเวลา จะแสดงตามตัวเลขนี้) */
-function bangkokDate(iso: string): Date | null {
+export function bangkokDate(iso: string): Date | null {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
   const parts = Object.fromEntries(
