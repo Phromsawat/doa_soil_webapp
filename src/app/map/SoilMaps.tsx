@@ -73,6 +73,7 @@ import { lookupThaiArea } from "@/lib/soil/thaiArea"
 // (ไม่จำกัดระยะ แต่กดนอกประเทศไทยไม่ขึ้นค่า)
 import { listSoilPoints, type SoilPoint } from "@/lib/supabase/soilPoints"
 import { createClient } from "@/lib/supabase/client"
+import FitNumber from "@/components/ui/FitNumber"
 
 type BoundaryId = "provinces" | "districts" | "subdistricts"
 const BOUNDARY_LAYERS: Array<{
@@ -994,9 +995,12 @@ export default function SoilMaps() {
                         <div className="text-[11px] text-gray-500">
                           {m.short} ({m.unit})
                         </div>
-                        <div className="my-0.5 text-lg font-bold text-gray-800">
-                          {val == null ? "—" : val.toFixed(2)}
-                        </div>
+                        <FitNumber
+                          text={val == null ? "—" : val.toFixed(2)}
+                          group={NUTRIENTS.map((x) => selected[x]?.toFixed(2) ?? "—")}
+                          size={18}
+                          className="my-0.5 font-bold text-gray-800"
+                        />
                         <LevelBadge level={lv} />
                       </div>
                     )

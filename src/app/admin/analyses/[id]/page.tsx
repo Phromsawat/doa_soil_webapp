@@ -4,6 +4,7 @@ import { adminGetAnalysis } from "@/lib/supabase/admin"
 import { unitTh } from "@/lib/fertilizer/unit"
 import { inputModeLabel } from "@/lib/analysis/inputMode"
 import { extraEntries, extraLabel } from "@/lib/soil/extraNutrients"
+import FitNumber from "@/components/ui/FitNumber"
 import { ArrowLeft, MapPin, User, Calendar, FileText } from "lucide-react"
 
 export const dynamic = "force-dynamic"
@@ -105,15 +106,19 @@ export default async function AdminAnalysisDetailPage({ params }: PageProps) {
       {/* Soil values */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
         <h2 className="text-sm font-bold text-gray-800 mb-4">ค่าวิเคราะห์ดิน</h2>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {[
             { label: "OM (อินทรียวัตถุ)", value: record.om_value, unit: "%" },
             { label: "P (ฟอสฟอรัส)", value: record.p_value, unit: "mg/kg" },
             { label: "K (โพแทสเซียม)", value: record.k_value, unit: "mg/kg" },
-          ].map(({ label, value, unit }) => (
-            <div key={label} className="bg-gray-50 rounded-xl p-4 text-center">
+          ].map(({ label, value, unit }, _, all) => (
+            <div key={label} className="bg-gray-50 rounded-xl px-1.5 py-4 sm:px-4 text-center">
               <p className="text-[10px] text-gray-500 mb-1">{label}</p>
-              <p className="text-2xl font-bold text-gray-900">{value ?? "—"}</p>
+              <FitNumber
+                text={String(value ?? "—")}
+                group={all.map((x) => String(x.value ?? "—"))}
+                className="font-bold text-gray-900"
+              />
               <p className="text-[10px] text-gray-400">{unit}</p>
             </div>
           ))}
@@ -179,19 +184,21 @@ export default async function AdminAnalysisDetailPage({ params }: PageProps) {
       {result && (
         <div className="bg-[#1A2F2A] text-white rounded-2xl p-5 shadow-sm">
           <h2 className="text-sm font-bold mb-4">คำแนะนำการจัดการปุ๋ย</h2>
-          <div className="grid grid-cols-3 gap-3">
-            <div className="text-center">
-              <p className="text-[10px] text-white/60 mb-1">N (ไนโตรเจน)</p>
-              <p className="text-2xl font-bold text-accent">{result.recommended_n ?? "—"}</p>
-            </div>
-            <div className="text-center">
-              <p className="text-[10px] text-white/60 mb-1">P₂O₅</p>
-              <p className="text-2xl font-bold text-accent">{result.recommended_p2o5 ?? "—"}</p>
-            </div>
-            <div className="text-center">
-              <p className="text-[10px] text-white/60 mb-1">K₂O</p>
-              <p className="text-2xl font-bold text-accent">{result.recommended_k2o ?? "—"}</p>
-            </div>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {[
+              { label: "N (ไนโตรเจน)", value: result.recommended_n },
+              { label: "P₂O₅", value: result.recommended_p2o5 },
+              { label: "K₂O", value: result.recommended_k2o },
+            ].map(({ label, value }, _, all) => (
+              <div key={label} className="text-center">
+                <p className="text-[10px] text-white/60 mb-1">{label}</p>
+                <FitNumber
+                  text={String(value ?? "—")}
+                  group={all.map((x) => String(x.value ?? "—"))}
+                  className="font-bold text-accent"
+                />
+              </div>
+            ))}
           </div>
           <p className="text-center text-[10px] text-white/50 mt-3">หน่วย: {unitTh(result.unit)}</p>
         </div>

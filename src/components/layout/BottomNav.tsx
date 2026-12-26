@@ -37,7 +37,7 @@ export default function BottomNav() {
           {ADMIN_NAV.map(({ href, label, icon: Icon }) => {
             const active = href === "/admin" || href === "/" ? pathname === href : pathname.startsWith(href)
             return (
-              <Link key={href} href={href} className="flex flex-col items-center gap-1 px-2 py-0.5">
+              <Link key={href} href={href} className="flex min-w-0 flex-col items-center gap-1 px-1 py-0.5 min-[360px]:px-2">
                 <span className={cn(
                   "flex items-center justify-center w-10 h-7 transition-all duration-300",
                   active ? "text-[#1A4D2E]" : "text-gray-400"

@@ -3,6 +3,7 @@
 import { useMemo } from "react"
 import { formatBaht, type EntryKind } from "@/lib/ledger/categories"
 import type { Entry, Season } from "@/lib/supabase/ledger"
+import FitNumber from "@/components/ui/FitNumber"
 
 function total(entries: Entry[], kind: EntryKind): number {
   return entries.reduce((sum, e) => (e.kind === kind ? sum + e.amount : sum), 0)
@@ -85,18 +86,19 @@ export default function SeasonSummary({
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
           <p className="text-[11px] text-emerald-700">รายรับรวม</p>
-          <p className="mt-0.5 text-lg font-bold text-emerald-700">{formatBaht(s.income)}</p>
+          <FitNumber text={formatBaht(s.income)} group={[formatBaht(s.expense)]} size={18} className="mt-0.5 font-bold text-emerald-700" />
           <p className="text-[10px] text-emerald-600/70">บาท</p>
         </div>
         <div className="rounded-xl border border-red-100 bg-red-50/60 p-3">
           <p className="text-[11px] text-red-600">รายจ่ายรวม</p>
-          <p className="mt-0.5 text-lg font-bold text-red-600">{formatBaht(s.expense)}</p>
+          <FitNumber text={formatBaht(s.expense)} group={[formatBaht(s.income)]} size={18} className="mt-0.5 font-bold text-red-600" />
           <p className="text-[10px] text-red-500/70">บาท</p>
         </div>
       </div>
 
       <div className="rounded-xl bg-[#1A2F2A] p-4 text-white">
-        <div className="flex items-baseline justify-between">
+        {/* ยอดยาวเกินบรรทัด = ตกลงบรรทัดใหม่ทั้งก้อน ไม่ล้นกรอบ */}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <span className="text-xs text-white/60">{profit ? "กำไรสุทธิ" : "ขาดทุนสุทธิ"}</span>
           <span className={`text-2xl font-bold ${profit ? "text-accent" : "text-orange-300"}`}>
             {profit ? "" : "-"}
@@ -107,18 +109,16 @@ export default function SeasonSummary({
 
         {s.yieldKg != null && s.yieldKg > 0 && (
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-center">
-            <div>
-              <p className="text-[10px] text-white/50">ผลผลิต</p>
-              <p className="text-sm font-medium">{formatBaht(s.yieldKg)} กก.</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-white/50">ต้นทุน/กก.</p>
-              <p className="text-sm font-medium">{s.costPerKg ? formatBaht(s.costPerKg) : "—"}</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-white/50">รายรับ/กก.</p>
-              <p className="text-sm font-medium">{s.pricePerKg ? formatBaht(s.pricePerKg) : "—"}</p>
-            </div>
+            {[
+              { label: "ผลผลิต", text: `${formatBaht(s.yieldKg)} กก.` },
+              { label: "ต้นทุน/กก.", text: s.costPerKg ? formatBaht(s.costPerKg) : "—" },
+              { label: "รายรับ/กก.", text: s.pricePerKg ? formatBaht(s.pricePerKg) : "—" },
+            ].map(({ label, text }, _, all) => (
+              <div key={label}>
+                <p className="text-[10px] text-white/50">{label}</p>
+                <FitNumber text={text} group={all.map((x) => x.text)} size={14} className="font-medium" />
+              </div>
+            ))}
           </div>
         )}
       </div>

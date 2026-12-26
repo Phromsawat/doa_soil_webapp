@@ -16,6 +16,7 @@ import type { PlanTab } from "@/lib/fertilizer/chemicalPlan"
 import { unitTh } from "@/lib/fertilizer/unit"
 import { extraEntries, extraLabel } from "@/lib/soil/extraNutrients"
 import { classify as classifySoil, type Nutrient, type SoilLevel } from "@/lib/soil/grid"
+import FitNumber from "@/components/ui/FitNumber"
 
 type AnalysisRecord = Awaited<ReturnType<typeof getAnalysis>>
 
@@ -266,19 +267,21 @@ function ResultContent() {
             </div>
           ) : (
             <div className="bg-white/10 rounded-xl p-4 space-y-3">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="text-center">
-                  <p className="text-xs text-white/60 mb-1">N (ไนโตรเจน)</p>
-                  <p className="text-2xl font-medium text-accent">{calculation.target_n ?? "—"}</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-xs text-white/60 mb-1">P₂O₅ (ฟอสฟอรัส)</p>
-                  <p className="text-2xl font-medium text-accent">{calculation.target_p2o5 ?? "—"}</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-xs text-white/60 mb-1">K₂O (โพแทสเซียม)</p>
-                  <p className="text-2xl font-medium text-accent">{calculation.target_k2o ?? "—"}</p>
-                </div>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                {[
+                  { label: "N (ไนโตรเจน)", value: calculation.target_n },
+                  { label: "P₂O₅ (ฟอสฟอรัส)", value: calculation.target_p2o5 },
+                  { label: "K₂O (โพแทสเซียม)", value: calculation.target_k2o },
+                ].map(({ label, value }, _, all) => (
+                  <div key={label} className="text-center">
+                    <p className="text-[11px] sm:text-xs text-white/60 mb-1">{label}</p>
+                    <FitNumber
+                      text={String(value ?? "—")}
+                      group={all.map((x) => String(x.value ?? "—"))}
+                      className="font-medium text-accent"
+                    />
+                  </div>
+                ))}
               </div>
               <div className="text-center text-xs text-white/70 pt-2 border-t border-white/10">
                 หน่วย: <span className="font-medium text-white">{unitTh(calculation.unit)}</span>
@@ -334,18 +337,18 @@ function ResultContent() {
 
       {/* Action Buttons */}
       <div className="mt-8 flex flex-col gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <button onClick={() => router.push("/analyze")} className="text-sm font-medium text-text-secondary px-2 hover:text-primary transition-colors whitespace-nowrap">
             วิเคราะห์ใหม่
           </button>
           <Button
             variant="outline"
             onClick={() => router.push(`/analyze/result/print?id=${record.id}&use=${planTab}`)}
-            className="flex-1 rounded-full border-gray-200 font-medium h-12 text-text-primary bg-white hover:bg-gray-50 flex items-center gap-2"
+            className="flex-1 min-w-0 px-2 sm:px-5 rounded-full border-gray-200 font-medium h-12 text-text-primary bg-white hover:bg-gray-50 flex items-center gap-2"
           >
             <FileDown className="w-4 h-4" /> บันทึก PDF
           </Button>
-          <Button onClick={() => router.push("/history")} className="flex-1 rounded-full bg-primary hover:bg-primary/90 text-white font-medium h-12">
+          <Button onClick={() => router.push("/history")} className="flex-1 min-w-0 px-2 sm:px-5 rounded-full bg-primary hover:bg-primary/90 text-white font-medium h-12">
             ดูประวัติ
           </Button>
         </div>

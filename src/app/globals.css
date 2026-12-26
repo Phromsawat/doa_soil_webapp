@@ -80,6 +80,8 @@ body {
   background-color: var(--color-background);
   color: var(--color-text-primary);
   font-family: var(--font-thai);
+  /* คำยาวที่ไม่มีช่องว่าง (อีเมล ชื่อ รหัส) ขึ้นบรรทัดใหม่แทนการล้นออกนอกกรอบ — ตัวเลขในการ์ดใช้ FitNumber */
+  overflow-wrap: break-word;
 }
 
 /* Custom premium scrollbar styling */

@@ -122,6 +122,9 @@ px-3 py-1 bg-green-100 text-primary text-xs font-bold rounded-full
 - ข้อความ: `text-xs sm:text-sm` หรือ `text-sm sm:text-base`
 - padding: `p-2 sm:p-3` หรือ `p-4 sm:p-5`
 - กริด NPK: `grid-cols-3` คงที่ (3 การ์ดเสมอ)
+- **ตัวเลขในช่องแคบ (การ์ด 2–4 คอลัมน์) ใช้ `<FitNumber>`** (`src/components/ui/FitNumber.tsx`) ห้ามใส่ `text-2xl`/`text-lg` ตรง ๆ — ย่อตัวเลขให้พอดีช่องเอง ไม่ล้นกรอบ
+- **ห้ามใช้ `flex-1` คู่กับความสูงคงที่ (`h-10`, `h-11`) ใน `flex-col`** — ความสูงจะถูกบีบหาย ใช้ `sm:flex-1` แทนเมื่อแนวตั้งเฉพาะมือถือ
+- ทดสอบที่ความกว้าง 320 / 375 / 414px ด้วยค่าที่ยาว เช่น 12,345.67
 
 ---
 

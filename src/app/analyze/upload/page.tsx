@@ -12,6 +12,7 @@ import { checkPhoto, uploadGuestPhotos, uploadSoilPhoto } from "@/lib/image/soil
 import { useUser } from "@/lib/supabase/useUser"
 import { saveGuestSoil } from "@/lib/analysis/guestSession"
 import type { NutrientCode } from "@/types/database"
+import FitNumber from "@/components/ui/FitNumber"
 import type { PickedArea } from "@/app/analyze/map/MapPicker"
 
 // Leaflet must be client-side only
@@ -32,6 +33,8 @@ const NUTRIENT_FIELDS: Array<{ label: string; code: NutrientCode; unit: string; 
 const labelOf = (code: NutrientCode) => NUTRIENT_FIELDS.find((f) => f.code === code)?.label ?? code
 
 type Prediction = Extract<PredictResult, { ok: true }>
+
+const valueText = (v: number | null) => (v == null ? "—" : v.toLocaleString("th-TH", { maximumFractionDigits: 2 }))
 
 /** ตัวเลือกตำบลจากรหัสไปรษณีย์ — เก็บชื่อพื้นที่แยกส่วนไว้บันทึกลง DB ด้วย */
 type ZipOption = {
@@ -365,8 +368,9 @@ export default function AnalyzeUpload() {
               </div>
 
               <div className="flex-1 flex flex-col sm:flex-row gap-2">
-                <div className="flex-1 bg-gray-50 border border-gray-100 rounded-full px-4 h-10 text-gray-600 text-sm flex items-center overflow-hidden whitespace-nowrap text-ellipsis">
-                  {files[code] ? files[code]!.name : <span className="text-gray-400">Select ไฟล์ ...</span>}
+                {/* sm:flex-1 เท่านั้น — flex-1 ในแนวตั้ง (มือถือ) จะบีบความสูง h-10 หาย */}
+                <div className="sm:flex-1 min-w-0 bg-gray-50 border border-gray-100 rounded-full px-4 h-10 text-gray-600 text-sm flex items-center">
+                  {files[code] ? <span className="truncate">{files[code]!.name}</span> : <span className="text-gray-400">Select ไฟล์ ...</span>}
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -554,7 +558,7 @@ export default function AnalyzeUpload() {
 
         {/* ผลทำนาย — ค่าถูกบันทึกในรายการแล้ว ไปเลือกพืช/ปุ๋ยต่อในหน้าคำนวณ (ตรวจ/แก้ค่าได้ที่นั่น) */}
         {prediction ? (
-          <div className="rounded-2xl border border-[#1A4D2E]/15 bg-[#F1F7F2] p-5 space-y-4">
+          <div className="rounded-2xl border border-[#1A4D2E]/15 bg-[#F1F7F2] p-4 sm:p-5 space-y-4">
             <div className="flex items-center gap-2 font-semibold text-[#1A4D2E]">
               <CheckCircle2 className="w-5 h-5" /> ผลการวิเคราะห์ภาพ
             </div>
@@ -562,11 +566,13 @@ export default function AnalyzeUpload() {
               {NUTRIENT_FIELDS.map(({ label, code, unit, key }) => {
                 const v = prediction[key]
                 return (
-                  <div key={code} className="rounded-xl bg-white p-3 text-center shadow-sm">
-                    <p className="flex min-h-[2.5rem] items-center justify-center text-xs leading-tight text-gray-500">{label} ({code})</p>
-                    <p className={`mt-1 text-2xl font-semibold ${v == null ? "text-gray-300" : "text-[#1A4D2E]"}`}>
-                      {v == null ? "—" : v.toLocaleString("th-TH", { maximumFractionDigits: 2 })}
-                    </p>
+                  <div key={code} className="rounded-xl bg-white px-1 py-3 text-center shadow-sm sm:px-3">
+                    <p className="flex min-h-[2.5rem] items-center justify-center text-[11px] leading-tight text-gray-500 min-[360px]:text-xs">{label} ({code})</p>
+                    <FitNumber
+                      text={valueText(v)}
+                      group={NUTRIENT_FIELDS.map((f) => valueText(prediction[f.key]))}
+                      className={`mt-1 font-semibold ${v == null ? "text-gray-300" : "text-[#1A4D2E]"}`}
+                    />
                     <p className="text-[11px] text-gray-400">{v == null ? "ไม่ได้ส่งรูป" : unit}</p>
                   </div>
                 )
@@ -588,7 +594,7 @@ export default function AnalyzeUpload() {
               <Link
                 href={isAuthenticated ? `/analyze/form?from=${analysisId}` : "/analyze/form?from=guest"}
                 onClick={isAuthenticated ? undefined : handleGuestContinue}
-                className="flex flex-1 items-center justify-center gap-2 h-11 rounded-full bg-[#1A4D2E] hover:bg-[#143a22] text-white text-[15px] font-medium shadow-sm"
+                className="flex sm:flex-1 items-center justify-center gap-2 h-11 rounded-full bg-[#1A4D2E] hover:bg-[#143a22] text-white text-[15px] font-medium shadow-sm"
               >
                 <Calculator className="w-4 h-4" /> เลือกพืชและคำนวณปุ๋ย
               </Link>

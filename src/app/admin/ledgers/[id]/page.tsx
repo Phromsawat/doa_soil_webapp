@@ -4,6 +4,7 @@ import { ArrowLeft, FileDown } from "lucide-react"
 import { adminGetLedgerSeason } from "@/lib/supabase/adminLedger"
 import DeleteSeasonButton from "./DeleteSeasonButton"
 import { formatBaht, formatDay, KIND_LABEL } from "@/lib/ledger/categories"
+import FitNumber from "@/components/ui/FitNumber"
 
 export const dynamic = "force-dynamic"
 
@@ -14,10 +15,13 @@ export default async function AdminLedgerDetailPage({ params }: { params: Promis
   if (!s) notFound()
 
   const net = s.net
+  const netText = `${net < 0 ? "-" : ""}${formatBaht(Math.abs(net))}`
+  const yieldText = s.yield_kg != null ? `${formatBaht(s.yield_kg)} กก.` : "-"
+  const totals = [formatBaht(s.income), formatBaht(s.expense), netText, yieldText]
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <Link href="/admin/ledgers" className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700">
             <ArrowLeft className="h-3.5 w-3.5" /> สมุดบัญชีของผู้ใช้
           </Link>
@@ -45,23 +49,19 @@ export default async function AdminLedgerDetailPage({ params }: { params: Promis
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <p className="text-xs text-gray-500">รายรับรวม</p>
-          <p className="mt-1 text-lg font-bold text-emerald-700">{formatBaht(s.income)}</p>
+          <FitNumber text={formatBaht(s.income)} group={totals} size={18} className="mt-1 font-bold text-emerald-700" />
         </div>
         <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <p className="text-xs text-gray-500">รายจ่ายรวม</p>
-          <p className="mt-1 text-lg font-bold text-red-600">{formatBaht(s.expense)}</p>
+          <FitNumber text={formatBaht(s.expense)} group={totals} size={18} className="mt-1 font-bold text-red-600" />
         </div>
         <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <p className="text-xs text-gray-500">{net < 0 ? "ขาดทุนสุทธิ" : "กำไรสุทธิ"}</p>
-          <p className={`mt-1 text-lg font-bold ${net < 0 ? "text-red-600" : "text-emerald-700"}`}>
-            {net < 0 ? "-" : ""}{formatBaht(Math.abs(net))}
-          </p>
+          <FitNumber text={netText} group={totals} size={18} className={`mt-1 font-bold ${net < 0 ? "text-red-600" : "text-emerald-700"}`} />
         </div>
         <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <p className="text-xs text-gray-500">ผลผลิต</p>
-          <p className="mt-1 text-lg font-bold text-gray-800">
-            {s.yield_kg != null ? `${formatBaht(s.yield_kg)} กก.` : "-"}
-          </p>
+          <FitNumber text={yieldText} group={totals} size={18} className="mt-1 font-bold text-gray-800" />
         </div>
       </div>
 

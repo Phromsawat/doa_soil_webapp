@@ -48,6 +48,7 @@ import SoilRecommendationTable from "@/components/fertilizer/SoilRecommendationT
 import ImportPanel, { type FilledRow } from "@/components/analyze/ImportPanel"
 import { getNearestSoil } from "@/lib/supabase/soilPoints"
 import { lookupThaiArea } from "@/lib/soil/thaiArea"
+import FitNumber from "@/components/ui/FitNumber"
 import type { PickedArea } from "@/app/analyze/map/MapPicker"
 
 // Leaflet ใช้ได้เฉพาะฝั่งเบราว์เซอร์ — โหลดตอนเปิดหน้าต่างแผนที่เท่านั้น
@@ -633,15 +634,19 @@ export default function AnalyzeForm() {
           <div className="mt-6 border-t border-gray-100 pt-5">
             <StepHeader n={6} title="ธาตุอาหารที่พืชต้องการ" hint={`จากค่าดิน + ${cropName || "ชนิดพืช"}`} />
             <div className="rounded-xl bg-[#1A2F2A] p-4 text-white">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {[
                   ["N (ไนโตรเจน)", calc.target_n],
                   ["P₂O₅ (ฟอสฟอรัส)", calc.target_p2o5],
                   ["K₂O (โพแทสเซียม)", calc.target_k2o],
-                ].map(([label, v]) => (
+                ].map(([label, v], _, all) => (
                   <div key={label as string} className="text-center">
                     <p className="mb-1 text-[11px] text-white/60">{label as string}</p>
-                    <p className="text-2xl font-medium text-accent">{(v as number | null) ?? "—"}</p>
+                    <FitNumber
+                      text={String(v ?? "—")}
+                      group={all.map(([, x]) => String(x ?? "—"))}
+                      className="font-medium text-accent"
+                    />
                   </div>
                 ))}
               </div>
