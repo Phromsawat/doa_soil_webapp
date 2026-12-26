@@ -248,9 +248,9 @@ export default function Bar() {
             onClick={() => setIsMobileMenuOpen(false)}
           />
           
-          {/* Drawer */}
+          {/* Drawer — ใส่เงาเฉพาะตอนเปิด ไม่งั้นเงาโผล่ที่ขอบขวาจอทั้งที่เมนูซ่อนอยู่ */}
           <div 
-            className={`fixed top-0 right-0 h-full w-[240px] bg-[#F5F5F5] z-[1300] lg:hidden transform transition-transform duration-300 ease-in-out flex flex-col p-6 shadow-2xl overflow-y-auto ${isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'}`}
+            className={`fixed top-0 right-0 h-full w-[240px] bg-[#F5F5F5] z-[1300] lg:hidden transform transition-transform duration-300 ease-in-out flex flex-col p-6 overflow-y-auto ${isMobileMenuOpen ? 'translate-x-0 shadow-2xl' : 'translate-x-full'}`}
           >
             <div className="flex justify-end mb-8">
               <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 -mr-4 text-gray-500 hover:text-gray-800 transition-colors">
@@ -350,7 +350,7 @@ export default function Bar() {
       />
 
       <div
-        className="fixed top-0 right-0 h-full w-[240px] bg-[#F5F5F5] z-[1300] transition-transform duration-300 ease-in-out flex flex-col p-6 shadow-2xl overflow-y-auto"
+        className={`fixed top-0 right-0 h-full w-[240px] bg-[#F5F5F5] z-[1300] transition-transform duration-300 ease-in-out flex flex-col p-6 overflow-y-auto ${isProfileOpen ? 'shadow-2xl' : ''}`}
         style={{ transform: isProfileOpen ? "translateX(0)" : "translateX(100%)" }}
       >
         <div className="flex justify-end mb-8">
