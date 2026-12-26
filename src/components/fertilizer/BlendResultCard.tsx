@@ -1,6 +1,7 @@
 "use client"
 
 import { compareGrade, type BlendResult } from "@/lib/fertilizer/blend"
+import { isFineRate, roundFertilizer } from "@/lib/fertilizer/unit"
 
 // แปลงหน่วยของ target (เช่น "g/tree/year", "kg/rai") เป็น label แสดงผล
 function unitParts(unit: string) {
@@ -25,6 +26,7 @@ export default function BlendResultCard({
   unit: string
 }) {
   const { mass, basis } = unitParts(unit)
+  const fine = isFineRate(unit) // ยางพารา: ปริมาณน้อย แจ้งส่วนขาด/เกินละเอียดขึ้น
 
   // เรียง N-P-K ให้ตรงกับตารางแผนปุ๋ย (blend เดิมเรียงตาม P มาก่อน)
   const items = [...result.items].sort((a, b) =>
@@ -58,7 +60,7 @@ export default function BlendResultCard({
             </span>
             <span className="font-bold text-gray-900">
               {/* ปัดแบบ Excel (ปัดครึ่งขึ้น) ให้ตรงกับไฟล์คำนวณปุ๋ยและแผนตามระยะ */}
-              {Math.round(it.kg + 1e-9).toLocaleString()} {mass}
+              {roundFertilizer(it.kg, unit).toLocaleString()} {mass}
             </span>
           </div>
         ))}
@@ -74,12 +76,12 @@ export default function BlendResultCard({
               ["K₂O", result.diff.k2o],
             ] as const
           )
-            .filter(([, d]) => Math.abs(d) >= 0.5)
+            .filter(([, d]) => Math.abs(d) >= (fine ? 0.05 : 0.5))
             .map(([label, d]) => (
               <p key={label} className={d < 0 ? "text-amber-600" : "text-sky-600"}>
                 {d < 0
-                  ? `⚠ ยังขาด ${label} ${Math.abs(d).toFixed(1)} ${mass} (สูตรที่เลือกให้ธาตุนี้ไม่พอ)`
-                  : `เกิน ${label} ${d.toFixed(1)} ${mass}`}
+                  ? `⚠ ยังขาด ${label} ${Math.abs(d).toFixed(fine ? 2 : 1)} ${mass} (สูตรที่เลือกให้ธาตุนี้ไม่พอ)`
+                  : `เกิน ${label} ${d.toFixed(fine ? 2 : 1)} ${mass}`}
               </p>
             ))}
           <p className="mt-1 text-gray-400">

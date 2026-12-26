@@ -48,6 +48,14 @@ export interface CropOption {
   crop_type_image_url?: string | null
 }
 
+// ยางพารามีหลายช่วงอายุ เรียงตามชื่อจะได้ 1-3, 12-18, 24-42, 6, 60-72 — เรียงตามอายุแทน (หลังเปิดกรีดไว้ท้าย)
+// สลับกันเองเฉพาะตำแหน่งของยางพารา พืชอื่นอยู่ลำดับเดิม
+function sortRubberByAge(rows: CropOption[]): CropOption[] {
+  const age = (c: CropOption) => Number(c.name.match(/อายุ\s*(\d+)/)?.[1] ?? Infinity)
+  const rubber = rows.filter((c) => c.name.startsWith("ยางพารา")).sort((a, b) => (age(a) < age(b) ? -1 : 1))
+  return rows.map((c) => (c.name.startsWith("ยางพารา") ? rubber.shift()! : c))
+}
+
 /**
  * List all active crops, grouped by crop_type for UI dropdowns.
  */
@@ -61,7 +69,7 @@ export async function listCrops(): Promise<CropOption[]> {
   if (error) throw new Error(`listCrops: ${error.message}`)
 
   type CropTypeRef = { name: string; image_url: string | null }
-  return (data ?? []).map((c: { id: string; name: string; image_url: string | null; crop_types: CropTypeRef | CropTypeRef[] | null }) => {
+  const rows = (data ?? []).map((c: { id: string; name: string; image_url: string | null; crop_types: CropTypeRef | CropTypeRef[] | null }) => {
     const ct = Array.isArray(c.crop_types) ? c.crop_types[0] : c.crop_types
     return {
       id: c.id,
@@ -71,6 +79,7 @@ export async function listCrops(): Promise<CropOption[]> {
       crop_type_image_url: ct?.image_url ?? null,
     }
   })
+  return sortRubberByAge(rows)
 }
 
 /**

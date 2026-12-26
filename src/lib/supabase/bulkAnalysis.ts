@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { blendFertilizer, type Formula } from "@/lib/fertilizer/blend"
 import { bandIndex, bandsFromRows, type BandNutrient } from "@/lib/fertilizer/soilBands"
+import { roundFertilizer } from "@/lib/fertilizer/unit"
 
 // =============================================================================
 // นำเข้าผลวิเคราะห์ดินหลายรายการพร้อมกัน (จากไฟล์ Excel/CSV)
@@ -210,7 +211,7 @@ async function resolveRows(
       )
       blend = r.items.map((it) => ({
         grade: it.formula.grade ?? it.formula.name,
-        amount: Math.round(it.kg + 1e-9), // ปัดแบบ Excel เหมือนการ์ดปริมาณปุ๋ย
+        amount: roundFertilizer(it.kg, unit), // ปัดเหมือนการ์ดปริมาณปุ๋ย
       }))
     }
 

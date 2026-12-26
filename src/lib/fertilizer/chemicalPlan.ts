@@ -14,6 +14,7 @@
 
 import type { FertilizerPlan, PlanStage } from "@/lib/supabase/fertilizerPlan"
 import { blendFertilizer, type BlendResult } from "./blend"
+import { doseUnit, roundFertilizer } from "./unit"
 import {
   isFixedStage,
   splitBlendByStage,
@@ -77,10 +78,6 @@ const gradesOf = (p: FertilizerPlan) => new Set(p.stages.flatMap((s) => s.items.
 const used = (picked: string[], blend: BlendResult | null) =>
   blend ? picked.filter((g) => blend.items.some((it) => (it.formula.grade ?? it.formula.name) === g)) : picked
 
-// ปริมาณที่คำนวณได้ ปัดเป็นจำนวนเต็มแบบ Excel (ปัดครึ่งขึ้น) เหมือนการ์ด "ปริมาณปุ๋ยที่ต้องใช้"
-// และตารางในไฟล์คำนวณปุ๋ย — บวก 1e-9 กันเศษทศนิยมจากการคูณ (25.4999999 ต้องได้ 26 แบบ Excel)
-const roundAmount = (x: number) => Math.round(x + 1e-9)
-
 export function chooseChemicalPlan(input: {
   straight: FertilizerPlan | null
   compound: FertilizerPlan | null
@@ -88,10 +85,11 @@ export function chooseChemicalPlan(input: {
   blend: BlendResult | null
   /** สูตรของปุ๋ยที่ผู้ใช้เลือก เช่น ["46-0-0", "18-46-0"] */
   pickedGrades: string[]
-  /** หน่วยมวลของผลคำนวณ เช่น "กรัม" / "กก." */
-  massUnit: string
+  /** หน่วยของอัตราแนะนำ (target_unit) — ใช้เลือกหน่วยที่แสดง (doseUnit) และวิธีปัดเศษ (roundFertilizer) */
+  rateUnit?: string | null
 }): ChemicalPlanChoice | null {
-  const { straight, compound, splitRows, blend, massUnit } = input
+  const { straight, compound, splitRows, blend } = input
+  const unit = doseUnit(input.rateUnit)
   const picked = input.pickedGrades.filter(Boolean)
 
   // ตารางตายตัวที่จะแสดง + สูตรที่เลือกแต่ตารางไม่มี
@@ -119,14 +117,14 @@ export function chooseChemicalPlan(input: {
           stage: stageLabel(s),
           order: s.order,
           items: s.items
-            .map((it) => ({ grade: it.grade, amount: roundAmount(it.amount), unit: massUnit }))
+            .map((it) => ({ grade: it.grade, amount: roundFertilizer(it.amount, input.rateUnit), unit }))
             .filter((it) => it.amount > 0),
         }))
         .filter((s) => s.items.length > 0),
       ...split.fixed,
     ]
     if (stages.length > 0) {
-      return { source: "computed", missingGrades: [], plan: { use_type: "compound", unit: massUnit, stages } }
+      return { source: "computed", missingGrades: [], plan: { use_type: "compound", unit, stages } }
     }
   }
 
@@ -205,43 +203,48 @@ export function chooseOrganicPlan(input: {
   splitRows: StageSplitRow[]
   blend: BlendResult | null
   pickedGrades: string[]
-  massUnit: string
+  rateUnit?: string | null
 }): OrganicPlanChoice | null {
-  const { organic, blend, massUnit } = input
+  const { organic, blend } = input
+  const unit = doseUnit(input.rateUnit)
   const picked = input.pickedGrades.filter(Boolean)
   const table = hasStages(organic) ? organic : null
 
-  if (table && used(picked, blend).every((g) => gradesOf(table).has(g))) {
+  // ส่วน 70%: ไนโตรเจนลดเหลือ 70% — บางช่วงดิน N จาก 18-46-0 พอแล้ว จึงไม่ใช้ 46-0-0 เลย
+  // (เช่นปาล์มน้ำมัน OM >2.5 กับ P <15) ตารางไม่มี 46-0-0 จึงถูกต้อง ให้เทียบกับสูตรที่ยังต้องใช้หลังลด N
+  const blend70 = blend
+    ? blendFertilizer(
+        { n: blend.target.n * 0.7, p2o5: blend.target.p2o5, k2o: blend.target.k2o },
+        blend.items.map((it) => it.formula)
+      )
+    : null
+
+  if (table && used(picked, blend70).every((g) => gradesOf(table).has(g))) {
     return { source: "table", plan: table, missingGrades: [] }
   }
 
-  if (blend) {
+  if (blend && blend70) {
     const { rows, fromPlan, base } = splitRowsFor(input)
-    const t = blend.target
-    const blend70 = blendFertilizer(
-      { n: t.n * 0.7, p2o5: t.p2o5, k2o: t.k2o },
-      blend.items.map((it) => it.formula)
-    )
     const full = splitForPlan(blend, rows, fromPlan, table ?? base)
     const cut = splitForPlan(blend70, rows, fromPlan, table ?? base)
     if (full && cut) {
-      const grams = massUnit === "กรัม"
+      const grams = unit.startsWith("กรัม")
       const nOf = (items: StageSplitItem[]) => items.reduce((s, it) => s + (it.amount * it.n_pct) / 100, 0)
       const stages: PlanStage[] = full.split.map((s) => {
         const c = cut.split.find((x) => x.order === s.order)
         const items = (c?.items ?? [])
-          .map((it) => ({ grade: it.grade, amount: roundAmount(it.amount), unit: massUnit }))
+          .map((it) => ({ grade: it.grade, amount: roundFertilizer(it.amount, input.rateUnit), unit }))
           .filter((it) => it.amount > 0)
         const organicMass = Math.max(0, nOf(s.items) - nOf(c?.items ?? [])) / ORGANIC_N_FRACTION
-        const organicAmount = roundAmount(grams ? organicMass / 1000 : organicMass)
-        if (organicAmount > 0) items.push({ grade: ORGANIC_GRADE, amount: organicAmount, unit: "กก." })
+        const organicAmount = roundFertilizer(grams ? organicMass / 1000 : organicMass)
+        if (organicAmount > 0) items.push({ grade: ORGANIC_GRADE, amount: organicAmount, unit: unit.replace("กรัม", "กก.") })
         return { stage: stageLabel(s), order: s.order, items }
       })
       const all = [...stages.filter((s) => s.items.length > 0), ...full.fixed]
       if (all.length > 0) {
         return {
           source: "computed",
-          plan: { use_type: "organic70", unit: massUnit, stages: all },
+          plan: { use_type: "organic70", unit, stages: all },
           missingGrades: [],
         }
       }

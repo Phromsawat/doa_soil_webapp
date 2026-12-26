@@ -15,12 +15,6 @@ import {
   type PlanTab,
 } from "@/lib/fertilizer/chemicalPlan"
 
-// หน่วยมวลจาก unit ของ target (เช่น "g/tree/year" -> กรัม, "kg/rai" -> กก.)
-function massLabel(unit?: string): string {
-  if (!unit) return ""
-  return /kg|กก/i.test(unit) ? "กก." : "กรัม"
-}
-
 type Plans = Record<UseType, FertilizerPlan | null>
 
 /**
@@ -90,7 +84,7 @@ export default function FertilizerPlanTable({
           splitRows,
           blend: blend ?? null,
           pickedGrades,
-          massUnit: massLabel(unit ?? splitRows[0]?.unit ?? undefined),
+          rateUnit: unit ?? splitRows[0]?.unit,
         })
       : null
   // แถบอินทรีย์: ตาราง หรือคำนวณจากปุ๋ยที่เลือก (ส่วน 70% + ปุ๋ยอินทรีย์) — ดู chooseOrganicPlan
@@ -103,7 +97,7 @@ export default function FertilizerPlanTable({
           splitRows,
           blend: blend ?? null,
           pickedGrades,
-          massUnit: massLabel(unit ?? splitRows[0]?.unit ?? undefined),
+          rateUnit: unit ?? splitRows[0]?.unit,
         })
       : null
   const organic = organicChoice?.plan ?? null

@@ -15,12 +15,12 @@ const NUTRIENT_META: Record<RecNutrient, { title: string; method: string; symbol
   k: { title: "โพแทสเซียมที่เป็นประโยชน์ (K, มก./กก.)", method: "NH₄OAc, pH7", symbol: "K₂O" },
 }
 
-/** "1,920 กรัม N ต่อต้นต่อปี" / "15 กก. N ต่อไร่" */
+/** "1,920 กรัม N ต่อต้นต่อปี" / "15 กก. N ต่อไร่" / ยางพารา "2.1 กก. N ต่อไร่ต่อปี" */
 function amountText(amount: number | null, unit: string, symbol: string): string {
   if (amount === null) return "—"
   const n = amount.toLocaleString("th-TH")
   return /kg|กก/i.test(unit)
-    ? `${n} กก. ${symbol} ต่อไร่`
+    ? `${n} กก. ${symbol} ต่อไร่${unit.endsWith("/year") ? "ต่อปี" : ""}`
     : `${n} กรัม ${symbol} ต่อต้นต่อปี`
 }
 

@@ -6,7 +6,7 @@ import type { CropOption } from "@/lib/supabase/fertilizer"
 import { CropIcon } from "./cropIcons"
 
 // ลำดับประเภทพืชที่อยากให้แสดง
-const TYPE_ORDER = ["ไม้ผล", "พืชไร่", "พืชผัก", "ข้าว"] as const
+const TYPE_ORDER = ["ไม้ผล", "พืชไร่", "พืชผัก", "ข้าว", "ยางพารา", "ปาล์มน้ำมัน"] as const
 
 // สีประจำประเภท — กรอบ/พื้นของปุ่มประเภทและการ์ดพืชในประเภทนั้น ให้แยกกลุ่มด้วยตาได้ทันที
 // line = กรอบตอนปกติ, solid = กรอบตอนเลือก/พื้นการ์ดที่เลือก, tint = พื้นอ่อน, ink = ตัวอักษร
@@ -16,6 +16,8 @@ const TYPE_COLOR: Record<string, TypeColor> = {
   "พืชไร่": { line: "#DCC6A8", solid: "#9A6B3F", tint: "#FAF4EC", ink: "#74502E" }, // น้ำตาล
   "พืชผัก": { line: "#A8DAB5", solid: "#2F9E44", tint: "#EEF8F1", ink: "#21773A" }, // เขียว
   "ข้าว": { line: "#EBD58A", solid: "#C99A06", tint: "#FDF8E6", ink: "#8A6A04" },   // เหลืองทอง
+  "ยางพารา": { line: "#A9D3D6", solid: "#2B7F86", tint: "#EDF7F8", ink: "#1F6067" }, // เขียวอมฟ้า
+  "ปาล์มน้ำมัน": { line: "#EDB4A8", solid: "#C2452D", tint: "#FDF1EE", ink: "#96321F" }, // แดงผลปาล์ม
 }
 const DEFAULT_COLOR: TypeColor = { line: "#E5E7EB", solid: "#1A4D2E", tint: "#F1F7F2", ink: "#1A4D2E" }
 const colorOf = (type: string) => TYPE_COLOR[type] ?? DEFAULT_COLOR
@@ -60,7 +62,7 @@ export default function CropPicker({
       <style>{`@keyframes cropIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}`}</style>
 
       {/* ① เลือกประเภทพืช */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {grouped.map(({ type, list }) => {
           const active = type === activeType
           const c = colorOf(type)
@@ -142,7 +144,10 @@ export default function CropPicker({
           <Check className="h-4 w-4 shrink-0 text-[#1A4D2E]" strokeWidth={3} />
           <span className="mr-auto text-gray-700">
             พืชที่เลือก: <span className="font-bold text-[#1A4D2E]">{selected.name}</span>
-            <span className="text-gray-400"> · {selected.crop_type_name}</span>
+            {/* ปาล์มน้ำมัน: ชื่อพืชกับชื่อประเภทเหมือนกัน ไม่ต้องแสดงซ้ำ */}
+            {selected.crop_type_name !== selected.name && (
+              <span className="text-gray-400"> · {selected.crop_type_name}</span>
+            )}
           </span>
           <button
             type="button"

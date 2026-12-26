@@ -45,11 +45,6 @@ export interface ReportInput {
   created_at: string
 }
 
-/** หน่วยน้ำหนักของ target ("g/tree/year", "kg/rai") เป็นคำไทย — เกณฑ์เดียวกับ BlendResultCard */
-function massUnit(unit: string) {
-  return unit.toLowerCase().startsWith("kg") ? "กก." : "กรัม"
-}
-
 // คอลัมน์ numeric บางคอลัมน์อาจมาเป็นข้อความ — รับทั้งตัวเลขและข้อความที่เป็นตัวเลข
 const numOrNull = (v: unknown) => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN
@@ -110,8 +105,6 @@ export async function buildSoilReport(raw: ReportInput, selectedTab: PlanTab | n
       ? blendFertilizer(target, picked)
       : null
 
-  const mass = massUnit(calculation?.unit ?? "")
-
   // ตารางตายตัวตามค่าดินทั้ง 3 ชนิด แล้วเลือกแบบเดียวกับหน้าจอ (chooseChemicalPlan)
   const getPlan = (use_type: UseType) =>
     cropId
@@ -134,7 +127,7 @@ export async function buildSoilReport(raw: ReportInput, selectedTab: PlanTab | n
     splitRows,
     blend,
     pickedGrades: picked.map((f) => f.grade ?? ""),
-    massUnit: mass,
+    rateUnit: calculation?.unit,
   }
   const chemical = chooseChemicalPlan(choiceInput)
   // แถบอินทรีย์: ตาราง หรือคำนวณจากปุ๋ยที่เลือก — แบบเดียวกับหน้าจอ

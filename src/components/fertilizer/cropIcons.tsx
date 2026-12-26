@@ -150,6 +150,10 @@ export const CATEGORY_ICON_SVG: Record<string, string> = {
   พืชไร่: `<g stroke="#6f9b3f" stroke-width="2.4" stroke-linecap="round"><path d="M8 4v16.5M12 3.5v17M16 4v16.5"/></g><g stroke="#4f7328" stroke-width="1"><path d="M6.8 9h2.4M10.8 8.5h2.4M14.8 9.2h2.4M6.8 14h2.4M14.8 14.2h2.4"/></g>`,
   พืชผัก: `<path d="M12 21c-3.4 0-5.4-2.2-5.4-5.2 0-4.4 2.2-9.4 5.4-13.2 3.2 3.8 5.4 8.8 5.4 13.2 0 3-2 5.2-5.4 5.2z" fill="#4a8a35"/><path d="M12 4.6v15.8" fill="none" stroke="#8fce62" stroke-width="1.1" stroke-linecap="round"/>`,
   ข้าว: `<path d="M12 21V8" fill="none" stroke="#a58a3e" stroke-width="1.4" stroke-linecap="round"/><path d="M12 12c-2-2-4-2.6-6-2.4 1 1.8 3 3 5.4 3M12 12c2-2 4-2.6 6-2.4-1 1.8-3 3-5.4 3" fill="#68a03e"/><g fill="#d9b84a"><ellipse cx="12" cy="5.4" rx="1.1" ry="2.2"/><ellipse cx="9.8" cy="7.4" rx="1" ry="2" transform="rotate(-30 9.8 7.4)"/><ellipse cx="14.2" cy="7.4" rx="1" ry="2" transform="rotate(30 14.2 7.4)"/></g>`,
+  // ลำต้นยางมีรอยกรีดเฉียง + น้ำยางหยดลงถ้วย
+  ยางพารา: `<path d="M12 2.6c3.6 0 6.2 1.7 6.2 4 0 2-2.4 3.4-6.2 3.4S5.8 8.6 5.8 6.6c0-2.3 2.6-4 6.2-4z" fill="#4a8a3a"/><path d="M9.8 9.4h4.4l.5 12H9.3z" fill="#9a7b58"/><path d="M9.8 12.2l4.3 2.4" stroke="#f7f3ea" stroke-width="1.3" stroke-linecap="round"/><path d="M14.2 14.8v1.6" stroke="#f7f3ea" stroke-width="1" stroke-linecap="round"/><path d="M13 16.8h3.6c0 1.7-.7 2.6-1.8 2.6S13 18.5 13 16.8z" fill="#3f4a52"/><path d="M13.2 16.8h3.2" stroke="#fff" stroke-width=".9" stroke-linecap="round"/>`,
+  // ทางใบปาล์ม + ทะลายผลสีแดงส้ม
+  ปาล์มน้ำมัน: `<path d="M11 12h2l.6 9h-3.2z" fill="#8a6238"/><g fill="none" stroke="#4a8a3a" stroke-width="1.7" stroke-linecap="round"><path d="M12 9.5C10.5 5.5 7 4.2 3.6 5.6M12 9.5C9 7.5 5.5 8.5 3.4 12M12 9.5c1.5-4 5-5.3 8.4-3.9M12 9.5c3-2 6.5-1 8.6 2.5M12 9.5V3.4"/></g><g fill="#d4532e"><circle cx="10.3" cy="12" r="1.5"/><circle cx="13.7" cy="12" r="1.5"/><circle cx="12" cy="11" r="1.5"/><circle cx="12" cy="13.6" r="1.5"/></g>`,
   _: `<path d="M12 21c-3 0-5-2-5-5 0-4 2-8 5-11 3 3 5 7 5 11 0 3-2 5-5 5z" fill="#5a9a3a"/>`,
 }
 

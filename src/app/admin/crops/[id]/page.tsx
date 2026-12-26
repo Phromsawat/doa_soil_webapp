@@ -410,6 +410,7 @@ export default function EditCropPage({ params }: PageProps) {
                   {/* ค่าที่เก็บยังเป็นอังกฤษ (ตรรกะคำนวณใช้อยู่) — แสดงเป็นไทย */}
                   <option value="g/tree/year">{unitTh("g/tree/year")}</option>
                   <option value="kg/rai">{unitTh("kg/rai")}</option>
+                  <option value="kg/rai/year">{unitTh("kg/rai/year")}</option>
                 </select>
               </div>
             </div>
@@ -519,6 +520,7 @@ function RecommendationRow({
         >
           <option value="g/tree/year">{unitTh("g/tree/year")}</option>
           <option value="kg/rai">{unitTh("kg/rai")}</option>
+          <option value="kg/rai/year">{unitTh("kg/rai/year")}</option>
         </select>
       </td>
       <td className="px-2 py-2">

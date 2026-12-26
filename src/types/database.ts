@@ -8,7 +8,7 @@ import type { ExtraNutrientValues } from "@/lib/soil/extraNutrients"
 export type UserRole = "user" | "admin"
 export type CropTypeUnit = "per_tree" | "per_rai"
 export type RecommendationMode = "100%" | "70%"
-export type TargetUnit = "g/tree/year" | "kg/rai"
+export type TargetUnit = "g/tree/year" | "kg/rai" | "kg/rai/year"   // kg/rai/year = ยางพารา (migration 054)
 export type InputMode = "image_upload" | "manual_form" | "map_pin"
 export type AnalysisStatus = "pending" | "completed" | "failed"
 export type NutrientCode = "OM" | "P" | "K"
@@ -33,7 +33,7 @@ export interface Profile {
 // -----------------------------------------------------------------------------
 export interface CropType {
   id: string
-  name: string                // 'ไม้ผล', 'พืชไร่', 'พืชผัก', 'ข้าว'
+  name: string                // 'ไม้ผล', 'พืชไร่', 'พืชผัก', 'ข้าว', 'ยางพารา', 'ปาล์มน้ำมัน'
   name_en: string | null
   unit_basis: CropTypeUnit
   image_url: string | null    // รูปที่แอดมินอัปโหลด (migration 039) — null = ไอคอนเดิม

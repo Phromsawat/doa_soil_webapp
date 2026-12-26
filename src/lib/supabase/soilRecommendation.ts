@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server"
 //
 // ในตารางต้นฉบับ ช่วงค่าเขียนเป็น <2 / 2-3 / >3 แต่ใน DB เก็บเป็นตัวเลขจริง
 // โดยใช้กติกา "ขอบเขต - 0.001" (เช่น <2 -> 0 ถึง 1.999, >3 -> 3.001 ถึง 1000000)
-// ฟังก์ชัน edgeLow/edgeHigh จึงบวก/ลบ 0.001 กลับ เพื่อพิมพ์ให้ตรงกับเอกสาร
+// ฟังก์ชัน firstEdgeOf/lastEdge จึงบวก/ลบ 0.001 กลับ เพื่อพิมพ์ให้ตรงกับเอกสาร
 // =============================================================================
 
 export type RecNutrient = "om" | "p" | "k"
@@ -31,7 +31,7 @@ export interface RecSection {
 }
 
 export interface SoilRecTable {
-  /** หน่วยของ amount — 'g/tree/year' หรือ 'kg/rai' */
+  /** หน่วยของ amount — 'g/tree/year', 'kg/rai' หรือ 'kg/rai/year' */
   unit: string
   sections: RecSection[]
 }
@@ -56,9 +56,14 @@ function decimals(n: number): number {
   const dot = s.indexOf(".")
   return dot === -1 ? 0 : s.length - dot - 1
 }
-/** คืนขอบบนของช่วงแรก: 1.999 -> 2, 49.999 -> 50, 0.599 -> 0.6, 1.499 -> 1.5 */
-function edgeLow(max: number): number {
-  return round3(max + 0.001)
+/**
+ * ขอบบนของช่วงแรก + ตัวดำเนินการ (คู่กับ lastEdge)
+ *   ...ถึง X-0.001 แล้วช่วงถัดไปเริ่ม X  -> "<X"  (1.999 -> <2, 0.599 -> <0.6)
+ *   ...ถึง X แล้วช่วงถัดไปเริ่ม X+0.001  -> "≤X"  (P ของเผือก มันเทศ มันฝรั่ง: ≤20 / >20)
+ */
+function firstEdgeOf(max: number, nextMin: number | null): { value: number; le: boolean } {
+  if (nextMin !== null && decimals(max) < decimals(nextMin)) return { value: max, le: true }
+  return { value: round3(max + 0.001), le: false }
 }
 
 /**
@@ -95,7 +100,7 @@ function buildBands(
 
   const last = picked.length - 1
   const multi = picked.length > 1
-  const firstEdge = multi && picked[0].max !== null ? edgeLow(picked[0].max!) : null
+  const firstEdge = multi && picked[0].max !== null ? firstEdgeOf(picked[0].max!, picked[1].min) : null
   const endEdge =
     multi && picked[last].min !== null && picked[last - 1].max !== null
       ? lastEdge(picked[last - 1].max!, picked[last].min!)
@@ -104,7 +109,7 @@ function buildBands(
   // เอกสารพิมพ์ทศนิยมเท่ากันทั้งกลุ่ม (เช่น อ้อย 0.75-1.50 ไม่ใช่ 0.75-1.5)
   // -> ใช้จำนวนทศนิยมของตัวที่ละเอียดที่สุดในกลุ่มเป็นเกณฑ์เดียวกันทุกช่วง
   const shown: number[] = []
-  if (firstEdge !== null) shown.push(firstEdge)
+  if (firstEdge) shown.push(firstEdge.value)
   if (endEdge) shown.push(endEdge.value)
   for (let i = multi ? 1 : 0; i <= (multi ? last - 1 : last); i++) {
     if (picked[i].min !== null) shown.push(picked[i].min!)
@@ -116,8 +121,8 @@ function buildBands(
 
   return picked.map((b, i) => {
     let range: string
-    if (multi && i === 0 && firstEdge !== null) {
-      range = `<${fmt(firstEdge)}`
+    if (multi && i === 0 && firstEdge) {
+      range = `${firstEdge.le ? "≤" : "<"}${fmt(firstEdge.value)}`
     } else if (multi && i === last && endEdge) {
       range = `${endEdge.ge ? "≥" : ">"}${fmt(endEdge.value)}`
     } else if (b.min !== null && b.max !== null) {
